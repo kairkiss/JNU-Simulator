@@ -1,7 +1,7 @@
 import './style.css'
 import * as T from 'three'
 import { V, PI, cos, sin, clamp, sky, rand } from './art.js'
-import { bridgeX, bounds, inside, sites, sandboxID, floor, wet } from './layout.js'
+import { findSite, bridgeX, bounds, inside, sites, sandboxID, floor, wet } from './layout.js'
 import { campus } from './world.js'
 import { frog } from './frog.js'
 import { createIsland } from './island.js'
@@ -127,6 +127,15 @@ views.push(
   ['二教正门', [179, 3.1, 341], [158, 10.8, 285], 48],
   ['教学区鸟瞰', [-200, 292, 152], [80, 0, 68], 49],
 )
+views.push(
+  ['钱伟长楼西门', [48, 4.01, -268], [110, 9, -267], 43],
+  ['钱伟长楼内庭', [178, 3.46, -253], [124, 7.54, -270], 44],
+  ['黄山路上空', [21, 176, -138], [170, 1, -314], 46],
+  ['体育中心全景', [35, 257, -253], [202, 0, -514], 44],
+  ['北区公寓', [-435, 245, -544], [-373, 1, -841], 47],
+  ['南区水岸', [154, 228, 710], [-150, 0, 529], 48],
+  ['湖西学区', [-62, 223, 55], [-371, 0, 232], 47],
+)
 const portrait = views.length
 views.push(['奶蛙合影'])
 let viewIndex = 0,
@@ -156,6 +165,21 @@ function resize() {
     camera.fov = Math.min(91, views[viewIndex][3] * Math.max(1, Math.sqrt(1.42 / camera.aspect)))
   if (viewIndex === 4 && camera.aspect < 1.42)
     camera.fov = Math.min(88, (Math.atan(0.57 / camera.aspect) * 360) / PI)
+  // Give the depth buffer enough precision for raised track lines and the
+  // waterline in the high-altitude cameras.
+  const aerial = viewIndex && viewIndex !== portrait && views[viewIndex][1][1] > 80
+  camera.near = aerial ? 24 : 0.264
+  camera.far = aerial ? 1200 : 820
+  const reach = aerial ? 318 : 68
+  Object.assign(sun.shadow.camera, {
+    left: -reach,
+    right: reach,
+    top: reach,
+    bottom: -reach,
+    far: aerial ? 1210 : 290,
+  })
+  sun.shadow.normalBias = aerial ? 0.16 : 0.038
+  sun.shadow.camera.updateProjectionMatrix()
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(
     Math.min(
@@ -295,17 +319,24 @@ function travel(id, initial = false) {
     16: -0.109,
     17: -0.25,
     18: -0.122,
-    7: -0.056,
-    9: 0.113,
+    7: -0.049,
+    19: -0.144,
+    20: -0.114,
+    21: -0.211,
+    22: -0.04,
+    11: -0.039,
+    9: 0.05,
     10: 0.026,
+    74: -0.206,
+    67: -0.16,
     12: -0.07,
     13: -0.21,
     14: -0.07,
     15: -0.27,
     [sandboxID]: -0.056,
   }
-  pitch = angles[id] ?? -0.09
-  dist = id === 0 ? 10.35 : id === 4 ? 8.7 : 8.35
+  pitch = angles[id] ?? (id >= 36 ? -0.168 : id >= 19 ? -0.144 : -0.09)
+  dist = id === 0 ? 10.35 : id === 19 ? 11.5 : id === 4 ? 8.7 : 8.35
   hero.root.rotation.y = yaw + (id === 0 ? PI : 0)
   p.set(x, inIsland ? 0.09 : floor(x, z), z)
   v.set(0, 0, 0)
@@ -334,7 +365,9 @@ function swap() {
 }
 $('#switch').onclick = swap
 $('#reset').onclick = $('#restore').onclick = reset
-travel(0, true)
+const destination = new URLSearchParams(location.search).get('place')
+const initialSite = findSite(destination)
+travel(initialSite, true)
 function wave() {
   if (menu || !grounded || (viewIndex && viewIndex !== portrait)) return
   hero.root.rotation.y = yaw + PI
@@ -403,6 +436,7 @@ $('#fire').onpointerdown = (e) => {
 }
 $('#fire').onlostpointercapture = () => (shooting = false)
 window.addEventListener('keydown', (e) => {
+  if (e.target.id === 'lookup' && e.code !== 'Escape') return
   if (e.code === 'Space') e.preventDefault()
   if (!menu && !viewIndex) keys.add(e.code)
   if (e.repeat) return
@@ -482,7 +516,7 @@ function walk(axis, delta) {
     }
     return
   }
-  for (let a of obstacles) {
+  for (let a of inIsland ? obstacles : world.around(x, z)) {
     if (a.min.y > p.y + 2.45) continue
     if (a.max.y < p.y - 0.01 && a.max.y < 1.76) continue
     const xx = clamp(x, a.min.x, a.max.x),
@@ -515,7 +549,7 @@ function move(dt) {
     walk('x', (v.x * dt) / sub)
     walk('z', (v.z * dt) / sub)
     let h = ground(p.x, p.z)
-    for (let a of obstacles)
+    for (let a of inIsland ? obstacles : world.around(p.x, p.z))
       if (
         a.max.y < 1.76 &&
         p.y >= a.max.y - 0.02 &&
@@ -557,6 +591,19 @@ function follow(dt) {
   camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.34)
   if (settings.shake)
     camera.position.add(new V(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(shake))
+  if (
+    (site >= 36 || site === 19 || site === 20) &&
+    !inIsland &&
+    Math.hypot(p.x - sites[site][1], p.z - sites[site][2]) < 9
+  ) {
+    const fade = 1 - Math.hypot(p.x - sites[site][1], p.z - sites[site][2]) / 9
+    const side = new V(direction.z, 0, -direction.x).normalize()
+    const amount = 2.89 * fade
+    if (!collision(camera.position, side, amount + 0.22, false)) {
+      camera.position.addScaledVector(side, amount)
+      focus.addScaledVector(side, amount * 0.54)
+    }
+  }
   camera.lookAt(focus)
   shake *= Math.exp(-10 * dt)
   sun.target.position.set(Math.round(p.x), 0, Math.round(p.z))
@@ -588,6 +635,15 @@ if (import.meta.env.DEV)
     visible: hero.root.visible,
     viewIndex,
     broken: island.blocks.filter((a) => a.broken).length,
+    blocked: obstacles.filter(
+      (a) =>
+        a.min.y < p.y + 2.4 &&
+        a.max.y > p.y + 0.09 &&
+        p.x >= a.min.x - 0.39 &&
+        p.x <= a.max.x + 0.39 &&
+        p.z >= a.min.z - 0.39 &&
+        p.z <= a.max.z + 0.39,
+    ).length,
     render: { ...renderer.info.render },
   })
 function frame(now) {
@@ -626,8 +682,13 @@ function frame(now) {
       let [, location, look] = views[viewIndex]
       camera.position.set(...location)
       camera.lookAt(...look)
-      sun.target.position.set((location[0] + look[0]) * 0.5, 0, (location[2] + look[2]) * 0.5)
-      sun.position.copy(sun.target.position).add(sunOffset)
+      if (location[1] > 80) {
+        sun.target.position.set(...look)
+        sun.position.copy(sun.target.position).addScaledVector(sunOffset, 4.8)
+      } else {
+        sun.target.position.set((location[0] + look[0]) * 0.5, 0, (location[2] + look[2]) * 0.5)
+        sun.position.copy(sun.target.position).add(sunOffset)
+      }
       drawSky(camera, time, settings.dusk)
     } else follow(dt)
     if (!inIsland) world.tick(time, viewIndex ? camera.position : p, settings.quality, settings.dusk)

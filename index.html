@@ -100,8 +100,19 @@
           <button id="close" aria-label="关闭">×</button>
         </header>
         <section id="map">
-          <div id="atlas"><canvas width="1200" height="1050"></canvas></div>
-          <div id="spots"></div>
+          <div id="atlas"><canvas width="1320" height="1560"></canvas></div>
+          <div class="directory">
+            <input
+              type="search"
+              id="lookup"
+              autocomplete="off"
+              placeholder="搜索学院、宿舍或楼名"
+              aria-label="搜索校园地点"
+            />
+            <div id="districts"></div>
+            <div id="spots"></div>
+            <p id="matches"></p>
+          </div>
         </section>
         <section id="options">
           <h2>画面质量</h2>

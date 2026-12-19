@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  findSite,
   bridgeX,
   arch,
   halls,
@@ -12,6 +13,9 @@ import {
   sites,
   floor,
   wet,
+  waterAt,
+  roads,
+  eastRoads,
   sandboxID,
 } from '../src/layout.js'
 
@@ -29,7 +33,57 @@ for (let z = 87; z < 174; z += 0.1) {
   }
 }
 assert.equal(arch(130.5), 6.7)
-assert.equal(sandboxID, 19)
+assert.equal(sandboxID, 112)
+for (const [text, id] of [
+  ['45', 45],
+  ['理学院', 45],
+  ['光电学院', 45],
+  ['信计学院', 45],
+  ['01', 1],
+  ['１号楼', 51],
+  ['73号楼', 5],
+  ['90#', 47],
+  ['60栋', 27],
+  ['一教', 13],
+  ['二教', 14],
+]) {
+  assert.equal(sites[findSite(text)][5], id, text)
+}
+for (let i = 1; i <= 99; i++) assert.equal(sites[findSite(String(i))][5], i)
+const refs = sites
+  .map((s) => s[5])
+  .filter(Boolean)
+  .sort((a, b) => a - b)
+assert.deepEqual(
+  refs,
+  Array.from({ length: 99 }, (_, i) => i + 1),
+  '校图编号缺失或重复',
+)
+for (const [x, z, w, d, , , , id] of buildings) {
+  for (const dx of [-w / 2, w / 2])
+    for (const dz of [-d / 2, d / 2]) {
+      assert(inside(bounds, x + dx, z + dz) && !waterAt(x + dx, z + dz), '楼角越界或临水重叠 ' + id)
+    }
+  for (const [width, ...points] of [...roads, ...eastRoads])
+    for (let k = 1; k < points.length; k++) {
+      const [l, u] = points[k - 1],
+        [r, v] = points[k]
+      const steps = Math.ceil(Math.hypot(r - l, v - u))
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps
+        assert(
+          Math.abs(l + t * (r - l) - x) >= w / 2 + width * 0.25 ||
+            Math.abs(u + t * (v - u) - z) >= d / 2 + width * 0.25,
+          '道路穿过建筑 ' + id,
+        )
+      }
+    }
+}
+assert.equal(new Set(sites.map(([n]) => n)).size, sites.length)
+const lookup = (id) => buildings.find((b) => b[7] === id)
+assert(lookup(45)[0] < lookup(59)[0] && lookup(45)[1] > -335 && lookup(45)[1] < -200)
+assert(lookup(70)[0] < -250 && lookup(70)[1] > 200)
+assert(sites[11][2] > 780 && sites[22][2] < -1000)
 for (const [a, b] of decks)
   for (let z = b - 6; z <= b + 4; z += 0.25) assert(!wet(a, z), '观景台与岸边脱节')
 for (const [x, start, end] of [

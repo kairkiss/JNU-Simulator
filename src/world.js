@@ -1,3 +1,9 @@
+import { frontageDetails } from './frontages.js'
+import { approach } from './layout.js'
+import { grounds } from './grounds.js'
+import { science } from './science.js'
+import { facilities } from './facilities.js'
+import { courts, gates } from './districts.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -44,7 +50,8 @@ function water(group) {
   const banks = canvas(1024, 1024, (c) => {
     c.fillStyle = 'black'
     c.fillRect(0, 0, 1024, 1024)
-    c.translate(440, 430)
+    c.scale(0.5, 0.5)
+    c.translate(1130, 1150)
     c.beginPath()
     for (const poly of lakes) {
       c.moveTo(...poly[0])
@@ -94,7 +101,7 @@ function water(group) {
  float dist=length(v);
  float horizon=pow(1.-abs(normalize(v).y),3.);
  float nearWave=1.-smoothstep(22.,145.,dist);
- float shelf=texture2D(banks,(pos+vec2(440.,430.))/1024.).r;
+ float shelf=texture2D(banks,(pos+vec2(1130.,1150.))/2048.).r;
  vec2 p=coords*vec2(.55,2.46);
  float low=noise(pos*.115+vec2(.13,-.05)*t);
  float r=noise(p+vec2(t*.25,t*.56))-.5;
@@ -157,6 +164,7 @@ export function campus(group) {
     for (let a of [0, 1.57, 2.48]) card(x, y, z, w, h, petals[i], a)
   }
   function tree(x, z, kind = 0, s = 1) {
+    if (approach(x, z)) return
     if (
       (x > 145 && x < 185 && z < -34 && z > -82) ||
       (x > 143 && x < 179 && z > 289 && z < 345) ||
@@ -198,7 +206,7 @@ export function campus(group) {
   grass.repeat.set(320, 320)
   const land = mesh(
     group,
-    new T.PlaneGeometry(2350, 2350),
+    new T.PlaneGeometry(3360, 3360),
     new T.MeshLambertMaterial({ map: grass }),
     0,
     0,
@@ -234,6 +242,13 @@ export function campus(group) {
         r = Math.atan2(X - x, Z - z),
         d = Math.hypot(x - X, z - Z)
       plinth((x + X) / 2, (z + Z) / 2, w, d + w * 0.32, r)
+      if (w >= 9 && (z < -306 || x < -342 || z > 401 || Z > 445)) {
+        const Xmid = (x + X) * 0.5,
+          Zmid = (z + Z) * 0.5
+        box(Xmid, 0.041, Zmid, w - 0.61, 0.062, d + 0.21, '#83919a', r)
+        for (let j = 1.5; j < d - 1; j += 5.8)
+          box(x + sin(r) * j, 0.078, z + cos(r) * j, 0.123, 0.009, 2.65, '#f7e5b1', r)
+      }
       if (w >= 6) {
         for (let side of [-1, 1])
           box(
@@ -254,7 +269,10 @@ export function campus(group) {
     blob(x, -0.41, z, w, 1.1, d, '#79be47')
     for (let j = 0; j < 5; j++) tree(x + (rand() - 0.5) * w, z + (rand() - 0.5) * d, pick([0, 1, 2]), 0.8)
   }
-  landmarks(group, b, solid, flowers, tree, tile)
+  landmarks(group, b, solid, flowers, tree, tile, plinth)
+  frontageDetails(b, solid)
+  science(b, solid, plinth, plantTree, flowers, leaves)
+  facilities(b, solid, plinth, flowers, plantTree)
   qushui(group, b, solid)
   academics(b, solid, plinth, tree, flowers, leaves)
   // Lamps with flared collars, globe lights and printed flags
@@ -329,11 +347,25 @@ export function campus(group) {
         PI * 0.5 - i * 0.45,
       )
   }
-  for (let j = 0; j < 8200; j++) {
-    let x = rand() * 770 - 300,
-      z = rand() * 732 - 310
+  for (let j = 0; j < 12100; j++) {
+    let x = rand() * 1420 - 944,
+      z = rand() * 1860 - 1041
     if (
       !inside(bounds, x, z) ||
+      approach(x, z) ||
+      (x > 38 && x < 264 && z > -338 && z < -202) ||
+      (x > 282 && x < 395 && z < -118 && z > -199) ||
+      (x > 148 && x < 241 && z > 500 && z < 609) ||
+      (x < -200 && x > -250 && z > -62 && z < -13) ||
+      Math.hypot(x - 149, z + 413) < 54 ||
+      courts.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + 2 && Math.abs(z - b) < d / 2 + 2) ||
+      gates.some(([a, b]) => Math.hypot(x - a, z - b) < 26) ||
+      (x > 100 && x < 195 && z > -388 && z < -334) ||
+      (x > 189 && x < 349 && z > -686 && z < -447) ||
+      (x > -73 && x < 37 && z > -590 && z < -542) ||
+      (x > -219 && x < -41 && z > -303 && z < -257) ||
+      (x < -250 && z > 186 && z < 303 && x > -380) ||
+      (x > -380 && x < -211 && z > -325 && z < -268) ||
       onRoad(x, z, 1.35) ||
       waterAt(x, z) ||
       (x > -25 && z > -120 && z < 121) ||
@@ -341,7 +373,7 @@ export function campus(group) {
       (x > -57 && x < 0 && Math.abs(z) < 89) ||
       (x > 25 && x < 268 && z > 178 && z < 323) ||
       (x > 85 && x < 258 && z < -69 && z > -191) ||
-      tracks.some(([a, b, w, d]) => ((x - a) / (w + 3)) ** 2 + ((z - b) / (d + 3)) ** 2 < 1) ||
+      tracks.some(([a, b, w, d]) => Math.hypot(x - a, Math.max(0, Math.abs(z - b) - d + w)) < w + 13) ||
       blocks.some(
         (a) => x > a.min.x - 1.7 && x < a.max.x + 1.7 && z > a.min.z - 1.7 && z < a.max.z + 1.7,
       ) ||
@@ -368,6 +400,20 @@ export function campus(group) {
     [55, 325, 240, 325, 18],
     [123, 190, 222, 190, 9],
     [-122, -110, -66, -110, 7],
+    [39, -669, 39, -354, 27],
+    [12, -669, 12, -360, 26],
+    [83, -337, 83, -284, 6],
+    [82, -246, 82, -222, 4],
+    [-360, -531, -360, -292, 21],
+    [-386, -514, -386, -288, 20],
+    [-436, 50, -436, 414, 30],
+    [38, 487, 38, 769, 24],
+    [-420, 453, 247, 453, 55],
+    [-420, 478, 253, 478, 56],
+    [-539, -782, 10, -782, 43],
+    [40, -708, 400, -708, 28],
+    [-200, -279, 10, -279, 17],
+    [-220, -255, -19, -255, 19],
     [120, -188, 249, -188, 13],
     [18, 335, 18, 388, 5],
   ]) {
@@ -377,7 +423,10 @@ export function campus(group) {
         z = az + (bz - az) * t
       if (
         blocks.some((a) => x > a.min.x - 1 && x < a.max.x + 1 && z > a.min.z - 1 && z < a.max.z + 1) ||
-        waterAt(x, z)
+        waterAt(x, z) ||
+        approach(x, z) ||
+        onRoad(x, z, 0.64) ||
+        sites.some(([, a, b]) => Math.hypot(x - a, z - b) < 8)
       )
         continue
       if ((x > 143 && x < 179 && z > 289 && z < 345) || (x > 119 && x < 154 && z > 181 && z < 213)) continue
@@ -446,18 +495,19 @@ export function campus(group) {
   // Distant ridge line
   for (let i = 0; i < 80; i++) {
     let a = (i * tau) / 80,
-      r = 550 + rand() * 57
-    blob(100 + cos(a) * r, -18, sin(a) * r, 80 + rand() * 40, 44 + rand() * 56, 79, '#559998')
+      r = 1430 + rand() * 157
+    blob(-210 + cos(a) * r, -18, -120 + sin(a) * r, 80 + rand() * 40, 44 + rand() * 56, 79, '#559998')
   }
   const animateEast = buildEast(group, b, solid, tree, flowers, plinth, tile, leaves, petals)
   // Continue the line of trees beyond the playable edge for elevated views.
   for (let i = 0; i < 65; i++) {
     const x = -275 + i * 12
     for (let j = 0; j < 3; j++) {
-      const z = -318 - j * 18 + rand() * 8
+      const z = -1109 - j * 18 + rand() * 8
       for (let k = 0; k < 2; k++) card(x, 7, z, 28, 23, leaves[(i + j) % 2], (k * PI) / 2)
     }
   }
+  grounds(b, solid, plinth, plantTree, flowers, leaves)
   const sedge = banks(b, solid, flowers, leaves)
   // Leave the central sight lines free, frame paths with flowering trees.
   for (const [x, z, k] of [
@@ -505,6 +555,17 @@ export function campus(group) {
   const wind = breeze([...leaves, ...petals, willow, sedge], willow)
   b.finish()
   mesh(group, mergeGeometries(plains), pathmat, 0, 0, 0, false)
+  // Local collision buckets avoid testing every tree in a full-campus walk.
+  const buckets = new Map()
+  const cell = (i, j) => i * 2048 + j
+  for (const o of blocks) {
+    for (let i = Math.floor((o.min.x - 1) / 25); i <= Math.floor((o.max.x + 1) / 25); i++)
+      for (let j = Math.floor((o.min.z - 1) / 25); j <= Math.floor((o.max.z + 1) / 25); j++) {
+        const key = cell(i, j)
+        if (!buckets.has(key)) buckets.set(key, [])
+        buckets.get(key).push(o)
+      }
+  }
   const batches = group.children.filter((o) => o.userData.static)
   const petalMesh = new T.InstancedMesh(
     new T.SphereGeometry(1, 6, 4),
@@ -559,6 +620,7 @@ export function campus(group) {
   }
   return {
     blocks,
+    around: (x, z) => buckets.get(cell(Math.floor(x / 25), Math.floor(z / 25))) || [],
     mirror,
     tick(t, p, quality, dusk) {
       animateEast(t, p, quality)
@@ -571,7 +633,9 @@ export function campus(group) {
         const range = east || onAxis ? 550 : [184, 292, 405][quality]
         // Cull distant cylinders and shrubs before landmark silhouettes.
         const detail = o.userData.detail && bound.radius < 110
-        o.visible = p.y > 80 || distance < (detail ? Math.min(range, [105, 166, 260][quality]) : range)
+        o.visible =
+          (p.y > 80 && distance < Math.min(970, p.y + 632) && (!detail || distance < 310)) ||
+          distance < (detail ? Math.min(range, [105, 166, 260][quality]) : range)
       }
       petalMesh.count = quality ? 145 : 50
       for (let i = 0; i < petalMesh.count; i++) {
@@ -593,7 +657,12 @@ export function campus(group) {
       u.t.value = t
       u.dusk.value = dusk
       swans.forEach(([o], i) => u.wakes.value[i].set(o.position.x, o.position.z))
-      u.reflect.value = (p.x < 145 || p.z > 80) && p.z > -139 && p.z < 256 ? quality : 0
+      u.reflect.value =
+        ((p.x < 145 || p.z > 80) && p.z > -139 && p.z < 256) ||
+        (p.y < 20 &&
+          (Math.abs(p.x + 30) < 102 || p.x < -556 || (p.z > 439 && p.x < 100) || Math.abs(p.z + 798) < 60))
+          ? quality
+          : 0
     },
   }
 }

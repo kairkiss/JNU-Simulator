@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { V, PI, tau, cos, sin, pick, rand, mesh, paving, sign, canvas } from './art.js'
-import { buildings, tracks } from './layout.js'
+import { V, PI, cos, sin, pick, rand, mesh, paving, sign, canvas } from './art.js'
+import { buildings, tracks, waterAt } from './layout.js'
 
-export function landmarks(group, b, solid, flowers, tree, tile) {
+export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
   const { add, box, card, shade, blob, pole } = b
   const ivory = '#ffefd5',
     white = '#fff9ea',
@@ -11,7 +11,7 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
     blue = '#5497ad',
     steel = '#7a99a6'
   function label(x, y, z, w, h, str, a = 0, color = '#2a4d59', bg = '') {
-    card(x, y, z, w, h, sign(str, Math.max(384, (160 * w) / h), 160, color, bg), a)
+    card(x, y, z, w, h, sign(str, Math.max(384, (104 * w) / h), 104, color, bg), a)
   }
   function stone(x, z, w, h, str) {
     const outline = [
@@ -51,9 +51,30 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
     )
     solid(x, z, h * 0.73, w * 1.1, h + 0.52)
   }
-  function disc(x, y, z, rx, rz, h, col) {
-    add(new T.CylinderGeometry(1, 1, 1, 72), col, x, y, z, rx, h, rz)
-  }
+  // Rounded race tracks with two straight sections and two semicircular bends.
+  const trackSurface = new T.MeshLambertMaterial({
+    map: canvas(1024, 1792, (ctx, w, h) => {
+      ctx.fillStyle = '#c75b42'
+      ctx.fillRect(0, 0, w, h)
+      for (let j = 0; j <= 8; j++) {
+        const inset = 4 + j * 10.35
+        ctx.beginPath()
+        ctx.roundRect(inset, inset, w - inset * 2, h - inset * 2, w / 2 - inset)
+        if (j === 8) {
+          ctx.fillStyle = '#65ab5e'
+          ctx.fill()
+        }
+        ctx.lineWidth = 2.05
+        ctx.strokeStyle = '#ffebe2'
+        ctx.stroke()
+      }
+      ctx.fillStyle = '#fffbe4'
+      for (let j = 0; j < 8; j++) {
+        ctx.fillRect(4 + j * 10.35, h * 0.623 - j * 9, 10.35, 2)
+        ctx.fillRect(w - 14 - j * 10.35, h * 0.339 + j * 9, 10.35, 2)
+      }
+    }),
+  })
   guardian({
     box: (x, y, z, ...rest) => box(x - 25, y, z - 11, ...rest),
     blob: (x, y, z, ...rest) => blob(x - 25, y, z - 11, ...rest),
@@ -117,21 +138,69 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
       blob(-21.61, 4.19, s * 0.675, 0.101, 0.115, 0.061, '#192834')
     }
   }
-  stone(-104, -115, 4.4, 2.15, '牡丹园')
+  stone(-295, -589, 4.4, 2.15, '牡丹园')
   for (let i = 0; i < 75; i++) {
-    let x = -94 + rand() * 15,
-      z = -116 + rand() * 12
+    let x = -308 + rand() * 38,
+      z = -629 + rand() * 31
     flowers(x, 0.56, z, 2.63, 1.65, i % 3)
   }
   // Generic buildings use alternating bays, sills and recessed entrance portals
-  for (let [x, z, w, d, n, name, kind] of buildings) {
+  for (let [x, z, w, d, n, name, kind, id] of buildings) {
+    if (kind === 5 || id === 90) continue
     let h = n * 3.13,
       wall = kind === 1 ? '#ffedd2' : pick(['#fffaec', '#efe6d7', '#f9e7cc']),
-      base = kind === 2 ? '#c07752' : '#c8b299'
+      base = kind === 2 ? '#be8861' : kind === 3 ? '#bc5940' : kind === 4 ? '#668591' : '#c8b299'
     solid(x, z, w, d, h + 0.6)
     box(x, h / 2, z, w, h, d, wall)
+    if (kind !== 1 && kind !== 3) {
+      box(x, h + 0.56, z, w - 0.43, 0.26, d - 0.45, '#838e90')
+      for (const side of [-1, 1]) {
+        box(x, h + 0.82, z + side * (d / 2 - 0.26), w, 0.61, 0.4, wall)
+        box(x + side * (w / 2 - 0.26), h + 0.82, z, 0.4, 0.61, d, wall)
+      }
+      if (w >= 21) {
+        for (let i = -1; i <= 1; i++) {
+          box(x + 0.232 * w * i, h + 1.14, z, 4.62, 1.36, 3.17, steel)
+          box(x + 0.232 * w * i, h + 1.86, z, 4.88, 0.16, 3.42, white)
+        }
+      }
+    }
     shade(x, z, w * 1.7, d * 2.22, 0.102)
+    if (kind === 3) {
+      box(x, h + 0.78, z, w + 1.91, 0.88, d + 1.82, '#bc6947')
+      for (let j = 0; j < 4; j++)
+        box(x, h + 1.42 + j * 0.51, z, w - j * 2, 0.66, d * (0.93 - 0.215 * j), '#ac573d')
+    }
+    if (kind === 4) {
+      box(x, h * 0.69, z, w + 0.75, h * 0.31, d + 0.67, steel)
+      box(x, h + 0.83, z, w + 1.41, 0.96, d + 0.72, white)
+    }
+    if (kind === 2 && w > 24) {
+      for (const s of [-1, 1]) {
+        const X = x + s * (w * 0.5 - 3.35)
+        box(X, h * 0.51, z, 4.43, h * 1.03, d + 1.27, trim)
+        box(X, h + 0.64, z, 5.2, 0.58, d + 1.65, white)
+        for (let j = 0; j < n; j++)
+          for (const k of [-1, 1]) box(X, j * 3.13 + 1.78, z + k * (d / 2 + 0.71), 2.49, 2.35, 0.22, deep)
+      }
+    }
     if (kind === 1) {
+      for (const s of [-1, 1]) {
+        box(x, h + 1.15, z + s * d * 0.26, w + 1.56, 0.42, d * 0.59, '#6889a5', 0, s * 0.224)
+        for (let j = 0; j < Math.floor(w / 5); j++)
+          box(
+            x - w / 2 + 2.68 + j * 5,
+            h + 1.53,
+            z + s * d * 0.26,
+            4.26,
+            0.14,
+            d * 0.46,
+            '#53809b',
+            0,
+            s * 0.224,
+          )
+      }
+      box(x, h + 2.19, z, w + 1.18, 0.36, 0.6, deep)
       for (let s of [-1, 1]) {
         for (let j = 0; j < 4; j++) {
           box(x - w * 0.32 + j * w * 0.2, h + 0.67, z + s * 2, 2.42, 0.57, 1.56, '#919fa0')
@@ -162,7 +231,19 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
         box(x - w / 2 + j + 1, h * 0.5, Z, 0.08, h, 0.36, trim)
       }
       for (let j = 1; j < d * 0.56; j += 1.8) box(X, h * 0.5, z - d * 0.28 + j, 0.4, h, 0.32, wall)
-      if (name) {
+      if (kind === 1 && w > 19) {
+        for (let j = 0; j < n; j++) {
+          const y = 1.78 + j * 3.13
+          box(x, y - 0.39, Z + side * 0.76, w - 1.54, 0.45, 0.089, '#74949e')
+          for (let k = 1; k < w / 4.36; k++) {
+            const u = x - w / 2 + k * 4.36
+            box(u, y - 0.58, Z + side * 0.749, 0.121, 0.94, 0.14, wall)
+            box(u + 0.75, y - 0.78, Z + side * 0.41, 1.04, 0.68, 0.56, '#d3d8d1')
+            box(u + 0.75, y - 0.78, Z + side * 0.712, 0.71, 0.42, 0.05, '#8294a0')
+          }
+        }
+      }
+      if (name && w >= 10) {
         box(x, 3.2, Z, 6.75, 6.38, 0.72, deep)
         box(x, h - 0.26, Z, 9.5, 0.58, 2.4, white)
         box(x, h * 0.5, Z, 5.81, h - 1.1, 0.59, blue)
@@ -174,22 +255,77 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
         box(x, 3.28, Z + side * 0.89, 7.2, 0.4, 2.36, white)
         for (let j of [-1, 1]) box(x + j * 3.43, h * 0.5, Z, 0.69, h, 1.4, base)
         for (let j = -2; j <= 2; j++) box(x + 1.13 * j, 1.53, Z + side * 0.44, 0.14, 3, 0.17, steel)
-        label(x, 4.83, Z + side * 0.42, 6, 1.1, name, side > 0 ? 0 : PI, '#ffffee')
+        const L = Math.min(w - 0.53, Math.max(7.91, name.length * 1.32))
+        let depth = 0
+        for (let u = 1; u < 26; u++) {
+          const reach = u < 13 ? Math.min(11, w / 2) : 2.25
+          if ([-reach, 0, reach].some((dx) => waterAt(x + dx, Z + side * u))) break
+          depth = u
+        }
+        const front = Math.min(13, depth)
+        if (front) plinth(x, Z + (side * front) / 2, Math.min(22, w), front, 0, 0.064)
+        if (depth > front) plinth(x, Z + (side * (front + depth)) / 2, 4.5, depth - front, 0, 0.061)
+        const warm = [59, 62, 34, 84, 70, 65].includes(id)
+        const tall = [63, 70, 64, 83, 58, 89, 22].includes(id)
+        const fin = warm ? '#b48163' : tall ? '#365b69' : '#827462'
+        if (kind !== 1 && w > 28) {
+          for (const k of [-1, 1]) {
+            const A = x + k * (L / 2 + 1.01)
+            box(A, h * 0.51, Z + side * 0.73, 1.35, h * 1.035, 1.65, fin)
+            for (let j = 0; j < n; j++) box(A, 2.3 + j * 3.13, Z + side * 1.62, 1.46, 0.125, 0.19, white)
+            if (tall) {
+              box(A, h + 1.45, Z, 1.35, 2.9, 2.28, fin)
+              for (let j = 1; j < 5; j++)
+                box(A + k * (j + 1) * 1.55, h * 0.5, Z + side * 0.481, 0.38, h, 1.36, white)
+            }
+            if (warm) {
+              box(A + k * 1.51, h * 0.51, Z + side * 0.52, 1.22, h * 1.035, 1.56, wall)
+              box(A + k * 0.81, h + 1.25, Z, 4, 2.47, 2.63, white)
+            }
+            const U = x + k * (L / 2 + 2.2)
+            box(U, 0.33, Z + side * 5.8, 4.71, 0.64, 2.62, trim)
+            box(U, 0.724, Z + side * 5.8, 4.88, 0.17, 2.72, white)
+            for (let j = -1; j <= 1; j++) {
+              blob(U + j * 1.45, 0.96, Z + side * 5.8, 0.92, 0.44, 0.96, '#52a04b')
+              flowers(U + j * 1.45, 1.23, Z + side * 5.8, 1.57, 1.12, (id + j + 3) % 3)
+            }
+          }
+          if (tall) box(x, h + 2.72, Z, L + 4.16, 0.42, 2.28, fin)
+          if (warm || tall)
+            for (let j = 0; j < n - 2; j++)
+              box(x, 6.61 + j * 3.13, Z + side * 0.645, L + 2, 0.24, 1.82, wall)
+        }
+        box(x, 3.63, Z + side * 1.73, L + 0.81, 0.24, 3.93, fin)
+        for (const k of [-1, 1])
+          box(x + k * (L * 0.5 - 0.51), 1.74, Z + side * 2.84, 0.29, 3.48, 0.29, steel)
+        for (let j = -2; j <= 2; j++) {
+          box(x + 1.18 * j, 1.76, Z + side * 0.67, 1.06, 2.9, 0.14, '#4d7688')
+          box(x + 1.18 * j, 1.5, Z + side * 0.77, 1.1, 0.077, 0.074, white)
+        }
+
+        box(x, 4.83, Z + side * 1.68, L, 1.67, 0.43, deep)
+        label(x, 4.83, Z + side * 1.92, L - 0.36, 1.31, name, side > 0 ? 0 : PI, '#fff3cb')
       }
     }
   }
   // Stadium, running tracks, lanes, pitches, grandstands
   for (let [x, z, w, d] of tracks) {
-    disc(x, 0.07, z, w, d, 0.08, '#df775c')
-    for (let i = 1; i <= 6; i++) {
-      const line = new T.RingGeometry(0.994, 1, 96)
-      add(line, white, x, 0.119, z, w - i * 0.86, d - i * 0.86, 1, 0, -PI / 2)
-    }
-    disc(x, 0.098, z, w - 6, d - 6, 0.05, '#63bb59')
+    const shape = new T.Shape(),
+      half = d - w
+    shape.moveTo(w, -half)
+    shape.lineTo(w, half)
+    shape.absarc(0, half, w, 0, PI)
+    shape.lineTo(-w, -half)
+    shape.absarc(0, -half, w, PI, PI * 2)
+    const geom = new T.ShapeGeometry(shape, 48)
+    const pos = geom.attributes.position
+    for (let i = 0; i < pos.count; i++)
+      geom.attributes.uv.setXY(i, 0.5 + pos.getX(i) / (w * 2), 0.5 + pos.getY(i) / (d * 2))
+    add(geom, trackSurface, x, 0.112, z, 1, 1, 1, 0, -PI / 2)
     for (let s of [-1, 1]) {
-      box(x + s * w * 0.58, 0.143, z, 0.15, 0.02, d * 1.14, white)
-      box(x, 0.143, z + s * d * 0.57, w * 1.16, 0.02, 0.15, white)
-      if (s === 1) {
+      box(x + s * w * 0.58, 0.143, z, 0.15, 0.02, d * 1.1, white)
+      box(x, 0.143, z + s * d * 0.55, w * 1.16, 0.02, 0.15, white)
+      if (s === 1 && x < 0) {
         for (let k = 0; k < 6; k++)
           box(
             x - w - 4.2 + k * 0.85,
@@ -206,33 +342,6 @@ export function landmarks(group, b, solid, flowers, tree, tile) {
       }
     }
     box(x, 0.14, z, w * 1.15, 0.02, 0.18, white)
-    add(new T.RingGeometry(3.85, 4, 48), white, x, 0.16, z, 1, 1, 1, 0, -PI / 2)
+    add(new T.RingGeometry(9, 9.2, 56), white, x, 0.16, z, 1, 1, 1, 0, -PI / 2)
   }
-  disc(35, 4, -254.0, 16, 16, 8, blue)
-  solid(35, -254.0, 31.7, 31.7, 12)
-  disc(35, 8, -254.0, 17, 17, 0.6, white)
-  add(new T.SphereGeometry(1, 48, 20), ivory, 35, 8, -254.0, 17, 5, 17)
-  for (let j = 0; j < 32; j++)
-    box(35 + 16 * cos((j * PI) / 16), 4, -254.0 + 16 * sin((j * PI) / 16), 0.44, 8, 0.44, white)
-  disc(35, 12.8, -254.0, 5, 5, 0.6, steel)
-  for (let y of [1, 3.9, 7.6, 8.68]) disc(35, y, -254.0, 16.31, 16.31, 0.19, steel)
-  box(35, 4, -237.81, 13, 8, 0.58, deep)
-  for (let s of [-1, 1]) {
-    box(35 + 6.27 * s, 4, -237.0, 1, 8, 1.64, white)
-    for (let k = 0; k < 3; k++) box(35 + s * (0.91 + k * 1.63), 2, -237.45, 1.46, 3.91, 0.24, blue)
-  }
-  box(35, 4.4, -236.72, 15.7, 0.47, 3.4, ivory)
-  label(35, 5.86, -237.43, 10, 1.89, '体 育 中 心', 0, '#ffffff', deep)
-  for (let s of [-1, 1]) {
-    box(27 + s * 8, 3.7, 400.0, 3, 7.4, 4, white)
-    box(27 + s * 8, 3.56, 402.03, 2.23, 5.77, 0.16, trim)
-    box(27 + s * 8, 0.48, 400.0, 3.7, 0.87, 4.5, deep)
-    box(27 + s * 10, 5.8, 400.0, 8, 0.58, 5.42, trim)
-    for (let k = 0; k < 10; k++) box(27 + s * (10 + k), 0.89, 400.0, 0.19, 1.8, 0.24, steel)
-    box(27 + s * 14.5, 1.54, 400.0, 9, 0.16, 0.28, deep)
-    solid(27 + s * 8, 400.0, 3, 4, 8)
-  }
-  box(27, 7, 400.0, 29, 1.7, 5, deep)
-  box(27, 8.1, 400.0, 31, 0.49, 6, white)
-  label(27, 7, 402.61, 8, 1.7, '江 南 大 学', 0, '#ffe694')
 }
