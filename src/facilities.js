@@ -160,7 +160,9 @@ export function facilities(b, solid, plinth, flowers, tree) {
         Z + c * k * 2.831,
         11.3,
         1.59,
-        sign('江 南 大 学   ' + title, 1024, 144, '#ffedb6'),
+        title === '北大门' && k < 0
+          ? sign('江 南 第 一 学 府', 1024, 144, '#ffda7d', '#22476e', 'KaiTi,serif')
+          : sign('江 南 大 学   ' + title, 1024, 144, '#ffedb6'),
         a + (k > 0 ? 0 : PI),
       )
   }

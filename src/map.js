@@ -1,5 +1,6 @@
 import {
   footprints,
+  bridgePaths,
   matchesPlace,
   normalizePlace,
   residenceRange,
@@ -49,7 +50,7 @@ export function cartography(travel) {
   for (let [x, z, w, d] of islands) oval(c, x, z, w, d, '#8dce75')
   c.lineCap = 'round'
   c.lineJoin = 'round'
-  for (let [w, ...p] of [...roads, ...eastRoads]) poly(p, '#fffce4', w)
+  for (let [w, ...p] of [...roads, ...eastRoads, ...bridgePaths]) poly(p, '#fffce4', w)
   c.fillStyle = '#fffce4'
   c.fillRect(62, -19, 28, 38)
   c.fillRect(226, -12, 27, 24)
@@ -83,6 +84,18 @@ export function cartography(travel) {
     c.fillStyle = name ? '#ffddad' : '#fff1ce'
     c.fillRect(x - w / 2, z - d / 2, w, d)
   }
+  oval(c, -206, -249, 31, 21, '#fffce4')
+  oval(c, -206, -249, 20.6, 12.3, '#71b368')
+  oval(c, -206, -255.6, 5.8, 1.68, '#b96948')
+  c.fillStyle = '#fff1ce'
+  c.beginPath()
+  c.arc(-263, -235, 17.3, -PI / 2, PI / 2)
+  c.fill()
+  c.save()
+  c.translate(-153, -224)
+  c.rotate(-PI / 4)
+  c.fillRect(-18.6, -5.65, 37.2, 11.3)
+  c.restore()
   c.fillStyle = '#ffc280'
   c.fillRect(0, -18, 36, 36)
   oval(c, 53, 45, 30, 30, '#ffdfb4')
@@ -123,7 +136,7 @@ export function cartography(travel) {
     list = document.querySelector('#spots'),
     filters = document.querySelector('#districts')
   const items = [],
-    groups = ['常用', '院楼', '北区', '南区', '生活', '全校']
+    groups = ['常用', '院楼', '北区', '南区', '生活', '桥梁', '全校']
   let selected = 0
   const buttons = groups.map((g, j) => {
     const btn = document.createElement('button')
@@ -159,11 +172,12 @@ export function cartography(travel) {
       entry.onmouseleave = entry.onblur = normal
     }
     const tags = [
-      i < 20 || i === 21 || i === 22 || i === sandboxID,
+      i < 20 || i === 21 || i === 22 || id === 58 || id === 84 || i === sandboxID,
       !!id && /院|系$|中心$|馆$|楼$|工程|科学/.test(name),
       z < -325,
       z > 190,
       /苑$|园$|食堂|超市|球场|公寓|宾馆|医院/.test(name) || i === 7 || i === 21 || exits.includes(i),
+      name.includes('桥') && !name.endsWith('南岸'),
       true,
     ]
     items.push({ marker, entry, x, z, tags })

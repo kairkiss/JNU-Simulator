@@ -1,3 +1,6 @@
+import { west } from './west.js'
+import { riverwalk } from './riverwalk.js'
+import { curated } from './crossings.js'
 import { frontageDetails } from './frontages.js'
 import { approach } from './layout.js'
 import { grounds } from './grounds.js'
@@ -164,7 +167,7 @@ export function campus(group) {
     for (let a of [0, 1.57, 2.48]) card(x, y, z, w, h, petals[i], a)
   }
   function tree(x, z, kind = 0, s = 1) {
-    if (approach(x, z)) return
+    if (curated(x, z) || approach(x, z)) return
     if (
       (x > 145 && x < 185 && z < -34 && z > -82) ||
       (x > 143 && x < 179 && z > 289 && z < 345) ||
@@ -241,7 +244,14 @@ export function campus(group) {
         [X, Z] = points[i],
         r = Math.atan2(X - x, Z - z),
         d = Math.hypot(x - X, z - Z)
-      plinth((x + X) / 2, (z + Z) / 2, w, d + w * 0.32, r)
+      plinth(
+        (x + X) / 2,
+        (z + Z) / 2,
+        w,
+        d + w * 0.32,
+        r,
+        z < 0 && x <= -180 && x > -245 && z > -90 ? 0.086 : 0.062,
+      )
       if (w >= 9 && (z < -306 || x < -342 || z > 401 || Z > 445)) {
         const Xmid = (x + X) * 0.5,
           Zmid = (z + Z) * 0.5
@@ -266,7 +276,9 @@ export function campus(group) {
   }
 
   for (let [x, z, w, d] of islands) {
-    blob(x, -0.41, z, w, 1.1, d, '#79be47')
+    // Flat lawn keeps the avatar above the island surface.
+    add(new T.CylinderGeometry(1, 1.018, 1, 54), '#7fbc53', x, -0.017, z, w, 0.16, d)
+    if (z < 0) continue
     for (let j = 0; j < 5; j++) tree(x + (rand() - 0.5) * w, z + (rand() - 0.5) * d, pick([0, 1, 2]), 0.8)
   }
   landmarks(group, b, solid, flowers, tree, tile, plinth)
@@ -315,7 +327,7 @@ export function campus(group) {
   for (let [x, z] of [
     [-32, -41],
     [-44, -57],
-    [-53, -76],
+    [-76, -78],
     [-43, 34],
     [-34, 51],
     [-32, 65],
@@ -335,7 +347,8 @@ export function campus(group) {
     [99, 183],
     [185, 198],
   ]) {
-    tree(x, z, 1, 1.2)
+    if (waterAt(x, z) || curated(x, z) || approach(x, z)) continue
+    plantTree(x, z, 1, 1.2)
     for (let i = 0; i < 14; i++)
       card(
         x + cos(i * 0.45) * 3.45,
@@ -352,6 +365,7 @@ export function campus(group) {
       z = rand() * 1860 - 1041
     if (
       !inside(bounds, x, z) ||
+      curated(x, z) ||
       approach(x, z) ||
       (x > 38 && x < 264 && z > -338 && z < -202) ||
       (x > 282 && x < 395 && z < -118 && z > -199) ||
@@ -413,7 +427,7 @@ export function campus(group) {
     [-539, -782, 10, -782, 43],
     [40, -708, 400, -708, 28],
     [-200, -279, 10, -279, 17],
-    [-220, -255, -19, -255, 19],
+
     [120, -188, 249, -188, 13],
     [18, 335, 18, 388, 5],
   ]) {
@@ -424,6 +438,7 @@ export function campus(group) {
       if (
         blocks.some((a) => x > a.min.x - 1 && x < a.max.x + 1 && z > a.min.z - 1 && z < a.max.z + 1) ||
         waterAt(x, z) ||
+        curated(x, z) ||
         approach(x, z) ||
         onRoad(x, z, 0.64) ||
         sites.some(([, a, b]) => Math.hypot(x - a, z - b) < 8)
@@ -508,6 +523,8 @@ export function campus(group) {
     }
   }
   grounds(b, solid, plinth, plantTree, flowers, leaves)
+  west(group, b, solid, plinth, plantTree, flowers)
+  riverwalk(b, solid, plantTree, flowers)
   const sedge = banks(b, solid, flowers, leaves)
   // Leave the central sight lines free, frame paths with flowering trees.
   for (const [x, z, k] of [

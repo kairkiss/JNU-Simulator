@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { V, PI, cos, sin, rand, pick, canvas } from './art.js'
-import { decks, onRoad, onDeck, waterAt, onBridge } from './layout.js'
+import { lakes, decks, onRoad, onDeck, waterAt, onBridge } from './layout.js'
 
 // Wind is expressed in each instance's local coordinates, keeping the base
 // of rooted plants (and the top of hanging branches) fixed.
@@ -127,6 +127,34 @@ export function banks(b, solid, flowers, leaves) {
       if (!waterAt(u, v)) {
         shade(u, v, 2.63, 1.92)
         if (j % 4 === 0) flowers(u, 0.72, v, 1.91, 1.34, j % 3)
+      }
+    }
+  }
+  // Fringes on the smaller channels. Avoid bridges and sample the
+  // boundary on both sides so no line of reeds crosses open water.
+  for (const lake of lakes.slice(1)) {
+    for (let i = 0; i < lake.length; i++) {
+      const [x, z] = lake[i],
+        [X, Z] = lake[(i + 1) % lake.length]
+      const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.33)
+      for (let j = 0; j < n; j++) {
+        const u = x + ((X - x) * j) / n,
+          v = z + ((Z - z) * j) / n
+        if (onRoad(u, v, 1) || Math.cos(j * 0.23 + i) > 0.61 || u > 420 || u < -615 || v > 750 || v < -855)
+          continue
+        if (
+          [
+            [-1, 0],
+            [1, 0],
+            [0, 1],
+            [0, -1],
+          ].every(([a, b]) => waterAt(u + a, v + b))
+        )
+          continue
+        const t = (1 + Math.sin(u * 5.3 + v * 2.46)) * 0.5
+        for (let a of [t, 1.57 + t]) card(u, 0.48 + t * 0.19, v, 2.63, 1.43 + t * 0.63, sedge, a)
+        if (j % 3 === 0) blob(u + 0.42, 0.08, v, 0.83, 0.31 + 0.4 * t, 0.67, '#9a9d87', t * 3)
+        if (j % 6 === 1) flowers(u, 0.62, v, 1.91, 1.43, i % 3)
       }
     }
   }

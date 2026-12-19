@@ -17,13 +17,13 @@ export function frontageDetails(b, solid) {
     [70, -1],
     [63, 1],
     [83, -1],
-    [84, -1],
+
     [59, -1],
     [64, -1],
     [31, -1],
     [62, -1],
     [34, -1],
-    [58, -1],
+
     [89, 1],
     [22, -1],
     [88, -1],
@@ -81,6 +81,10 @@ export function frontageDetails(b, solid) {
       for (let s of [-1, 1])
         for (let k = 0; k < 6; k++) bar(s * 25, 2.96 + k * 3.13, 1.14, 20.6, 0.23, 1.52, white)
     } else if (id === 63) {
+      for (let i = 0; i < 3; i++) {
+        const u = -10.33 + i * 0.51
+        bar(u, h - 2.3, 2.422, 0.34, 3.29 - i * 0.71, 0.13, slate)
+      }
       bar(0, h - 2.3, 1.56, 23.3, 5.34, 1.57, white)
       label(0, h - 1.63, 2.371, 18.4, 2.46, '江南大学设计学院', slate)
       label(0, h - 3.81, 2.371, 16.8, 1.09, 'School of Design  Jiangnan University', slate)
@@ -91,7 +95,7 @@ export function frontageDetails(b, solid) {
       }
       bar(0, 3.84, 2.1, 22, 0.31, 5.23, slate)
       for (let k = -3; k <= 3; k++) bar(k * 2.98, 3.56, 3.11, 2.31, 0.24, 2.72, '#bfd3d1')
-    } else if (id === 83 || id === 64 || id === 31 || id === 58 || id === 22) {
+    } else if (id === 83 || id === 64 || id === 31 || id === 22) {
       const u = -w * 0.27,
         top = wing(u, 6, 3.17, 3)
       const tex = canvas(192, 1344, (c) => {
@@ -108,6 +112,23 @@ export function frontageDetails(b, solid) {
         const U = w * 0.236 + 3.16 * i
         wing(U, 2.67, i === 1 ? 2 : 1, 1.74)
         screen(U, 2.3, 1.74, n)
+      }
+      if (id === 64) {
+        bar(0, h - 1, 1.61, 20.6, 2.36, 0.45, white)
+        label(0.88, h - 0.96, 1.86, 16.89, 1.24, 'School of Biotechnology', '#126955')
+        const mark = canvas(160, 160, (c) => {
+          c.strokeStyle = '#126955'
+          c.lineWidth = 8
+          c.beginPath()
+          c.arc(80, 80, 72, 0, 2 * PI)
+          c.stroke()
+          for (let k of [-1, 1]) {
+            c.beginPath()
+            for (let i = 0; i <= 100; i++) c.lineTo(80 + k * 25 * Math.cos(i * 0.078), 30 + i)
+            c.stroke()
+          }
+        })
+        pane(-9, h - 1, 1.86, 1.97, 1.97, new T.MeshBasicMaterial({ map: mark, transparent: true }))
       }
       if (id === 83) for (let i = 0; i < 11; i++) bar(-9 + i * 1.82, h + 0.15, 0, 0.36, 0.47, 8.5, slate)
     } else if (id === 59 || id === 62) {

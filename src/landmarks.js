@@ -144,9 +144,50 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
       z = -629 + rand() * 31
     flowers(x, 0.56, z, 2.63, 1.65, i % 3)
   }
+  // Four-bay window strips. Vary the blind heights without touching the seeded
+  // tree placement stream or adding a draw call for every room.
+  const glazing = Array.from(
+    { length: 3 },
+    (_, type) =>
+      new T.MeshLambertMaterial({
+        map: canvas(768, 160, (c, w, h) => {
+          const g = c.createLinearGradient(0, 0, 0, h)
+          g.addColorStop(0, '#344d60')
+          g.addColorStop(0.19, ['#89b2c4', '#94b9c8', '#89b2b0'][type])
+          g.addColorStop(0.68, ['#577691', '#455969', '#506d75'][type])
+          g.addColorStop(1, '#3c5265')
+          c.fillStyle = g
+          c.fillRect(0, 0, w, h)
+          for (let i = 0; i < 8; i++) {
+            const x = i * 96
+            c.fillStyle = ['#ece1be8f', '#ead5aa50', '#b9dada68'][(i + type) % 3]
+            const blind = [9, 71, 9, 26, 43, 16, 17, 92][(i + type * 3) % 8]
+            c.fillRect(x, 0, 95, blind)
+            c.fillStyle = '#f2faff28'
+            for (let j = 6; j < blind; j += 6) c.fillRect(x, j, 95, 1)
+            for (let k = 0; k < 2; k++) {
+              c.fillStyle = k ? '#f7ffff0e' : '#e1ecfa19'
+              c.beginPath()
+              c.moveTo(x + 18 + k * 26, 0)
+              c.lineTo(x + 46 + k * 26, 0)
+              c.lineTo(x + 4 + k * 26, h)
+              c.lineTo(x - 13 + k * 26, h)
+              c.fill()
+            }
+            c.fillStyle = '#334856'
+            c.fillRect(x, 0, 4, h)
+            c.fillStyle = '#e4e1cf'
+            c.fillRect(x + 3, 0, 2, h)
+            c.fillStyle = '#1b31414d'
+            c.fillRect(x, 0, 96, 8)
+            c.fillRect(x, 154, 96, 6)
+          }
+        }),
+      }),
+  )
   // Generic buildings use alternating bays, sills and recessed entrance portals
   for (let [x, z, w, d, n, name, kind, id] of buildings) {
-    if (kind === 5 || id === 90) continue
+    if (kind === 5 || id === 90 || id === 84 || id === 58) continue
     let h = n * 3.13,
       wall = kind === 1 ? '#ffedd2' : pick(['#fffaec', '#efe6d7', '#f9e7cc']),
       base = kind === 2 ? '#be8861' : kind === 3 ? '#bc5940' : kind === 4 ? '#668591' : '#c8b299'
@@ -186,7 +227,17 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
     }
     if (kind === 1) {
       for (const s of [-1, 1]) {
-        box(x, h + 1.15, z + s * d * 0.26, w + 1.56, 0.42, d * 0.59, '#6889a5', 0, s * 0.224)
+        box(
+          x,
+          h + 1.15,
+          z + s * d * 0.26,
+          w + 1.56,
+          0.42,
+          d * 0.59,
+          z > 0 ? '#687781' : '#6889a5',
+          0,
+          s * 0.224,
+        )
         for (let j = 0; j < Math.floor(w / 5); j++)
           box(
             x - w / 2 + 2.68 + j * 5,
@@ -195,7 +246,7 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
             4.26,
             0.14,
             d * 0.46,
-            '#53809b',
+            z > 0 ? '#607789' : '#53809b',
             0,
             s * 0.224,
           )
@@ -217,7 +268,21 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
         X = x + side * (w * 0.5 + 0.08)
       for (let i = 0; i < n; i++) {
         const y = 1.84 + i * 3.13
-        box(x, y, Z, w - 1.42, 1.98, 0.17, i % 3 === 1 ? '#528aa3' : '#497087')
+        const bays = Math.max(1, Math.round((w - 1.42) / 9.4)),
+          step = (w - 1.42) / bays
+        const face = side > 0 ? 0 : PI
+        box(x, y, Z, w - 1.42, 1.98, 0.17, deep)
+        for (let j = 0; j < bays; j++)
+          card(
+            x + (j + 0.5 - bays / 2) * step,
+            y,
+            Z + side * 0.094,
+            step,
+            1.91,
+            glazing[(j + i + id) % 3],
+            face,
+          )
+        card(X + side * 0.135, y, z, d * 0.553, 1.9, glazing[(i + id) % 3], (side * PI) / 2)
         box(X, y, z, 0.25, 1.94, d * 0.56, blue)
         box(X + side * 0.18, y + 0.48, z, 0.15, 0.085, d * 0.58, white)
         box(X + side * 0.18, y - 1, z, 0.49, 0.17, d * 0.58, base)

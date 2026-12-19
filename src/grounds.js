@@ -1,3 +1,4 @@
+import { curated } from './crossings.js'
 import * as T from 'three'
 import { PI, cos, sin, sign, rand, V } from './art.js'
 import {
@@ -125,8 +126,8 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
   }
   for (let j = -4; j < 5; j++)
     box(268 + j * 7.9, 0.127, -549, 7.9, 0.012, 112, j % 2 ? '#6ab961' : '#72bf65')
-  const X = -225,
-    Z = -34
+  const X = -233,
+    Z = -66
   // Hexagonal pavilion with upturned corners on the lake island.
   const hex = new T.CylinderGeometry(1, 1, 1, 6)
   add(hex, pale, X, 0.31, Z, 5.46, 0.54, 5.46)
@@ -141,30 +142,7 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
   for (let i = 0; i < 7; i++)
     add(hex, i % 2 ? steel : '#374e5c', X, 4.68 + i * 0.36, Z, 5.87 - i * 0.74, 0.4, 5.87 - i * 0.74)
   blob(X, 7.4, Z, 0.28, 0.62, 0.28, '#da9e44')
-  for (let i = 0; i < 23; i++) {
-    const x = -270 + i * 2,
-      z = -79 + i * 2.04
-    box(x, 0.064, z, 3.1, 0.093, 2.92, '#bb9066', 0.78)
-  }
-  // Wooden footbridges and guard rails along canal crossings
-  for (const [x, z, d, a] of [
-    [-376, -58, 24, -0.14],
-    [-53, -260, 55, PI / 2],
-    [-44, -691, 30, PI / 2],
-    [-114, 467, 30, PI / 2],
-    [-163, 315, 24, PI / 2],
-  ]) {
-    for (let side of [-1, 1]) {
-      const l = x + side * 5.28 * cos(a),
-        m = z - side * 5.28 * sin(a)
-      box(l, 1.01, m, 0.14, 0.16, d, steel, a)
-      for (let i = -d / 2; i <= d / 2; i += 2.4) {
-        const u = l + i * sin(a),
-          v = m + i * cos(a)
-        box(u, 0.57, v, 0.26, 1.08, 0.26, pale, a)
-      }
-    }
-  }
+  card(X + 3.55, 3.77, Z, 2.72, 0.77, sign('爱 晚 亭', 540, 160, '#ffedae', '#4c3025', 'KaiTi'), PI / 2)
   // Arcaded shelter next to the Xie residence.
   for (let j = 0; j <= 18; j++) {
     const a = (j - 9) * 0.135,
@@ -188,11 +166,12 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
     for (let j = 0; j < 19; j++) {
       const x = 291 + 17 * i,
         z = -181 + 3.16 * j
+      if (i === 3 || Math.abs(z + 153) < 4.5) continue
       box(x, 0.093, z, 5.68, 0.02, 0.098, white)
       if (j % 6 === 1) {
         box(x, 0.19, z + 1.42, 5.87, 0.24, 2.38, '#7db551')
         if (i !== 2 && i !== 3) tree(x, z + 1.42, 0, 0.9)
-      } else if ((i + j) % 3 === 0 && Math.abs(z + 164) > 5) {
+      } else if (Math.abs(x - 340) > 6 && (i + j) % 3 === 0 && Math.abs(z + 164) > 5) {
         const c = ['#faf6ed', '#b04642', '#7595ac', '#48667a'][j % 4]
         box(x, 0.55, z + 1.53, 4.26, 0.73, 1.92, c)
         box(x, 1.076, z + 1.53, 2.56, 0.62, 1.81, steel)
@@ -205,7 +184,6 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
     }
   // Paths and low garden beds at the southern research precinct.
   for (const [x, z] of [
-    [-514, -94],
     [-290, -590],
     [-96, 255],
     [183, 70],
@@ -235,7 +213,7 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
     [-272, 459, PI, '溪苑'],
     [-333, -695, PI, '梅园公寓'],
     [-527, -785, 0, '桂园公寓'],
-    [-462, 112, -PI / 2, '无锡医学院'],
+    [-462, 104, -PI / 2, '无锡医学院'],
     [-441, 169, PI / 2, '生命科学与健康工程学院'],
     [-385, -278, -PI / 2, '机电中心'],
     [-364, -375, PI / 2, '环境与生态学院'],
@@ -265,6 +243,7 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
   }
   // Plant along street edges and fill out woodland with lighter, distant clusters.
   const avoid = (x, z) =>
+    curated(x, z) ||
     approach(x, z) ||
     waterAt(x, z) ||
     onRoad(x, z, 1.05) ||

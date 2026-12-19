@@ -136,6 +136,18 @@ views.push(
   ['南区水岸', [154, 228, 710], [-150, 0, 529], 48],
   ['湖西学区', [-62, 223, 55], [-371, 0, 232], 47],
 )
+views.push(
+  ['计算机学院与院名石', [-219, 4.48, -276], [-204, 8.42, -226], 43],
+  ['计算机学院院名石', [-204, 2.17, -270], [-206, 1.81, -255], 31],
+  ['无锡医学院东门', [-446, 3.2, 99], [-486, 10.71, 65], 40],
+  ['医学大楼鸟瞰', [-345, 117, 169], [-526, 0, 52], 39],
+  ['七曲桥', [-7, 24, -49], [-54, 0.5, -90], 41],
+  ['正心桥', [203, 7, 179], [267, 3, 151], 37],
+  ['即心桥', [-338, 14, -58], [-379, 2, -76], 45],
+  ['湖心岛', [-115, 57, -42], [-224, 0, -67], 41],
+  ['湿地折桥', [-470, 12, -67], [-507, 1, -101], 39],
+  ['北岸学院群', [-88, 154, -11], [-216, 0, -201], 48],
+)
 const portrait = views.length
 views.push(['奶蛙合影'])
 let viewIndex = 0,
@@ -335,6 +347,9 @@ function travel(id, initial = false) {
     15: -0.27,
     [sandboxID]: -0.056,
   }
+  if (name.includes('桥') && id !== 3) angles[id] = 0.19
+  if (name === '无锡医学院') angles[id] = -0.143
+  if (name === '人工智能与计算机学院') angles[id] = -0.091
   pitch = angles[id] ?? (id >= 36 ? -0.168 : id >= 19 ? -0.144 : -0.09)
   dist = id === 0 ? 10.35 : id === 19 ? 11.5 : id === 4 ? 8.7 : 8.35
   hero.root.rotation.y = yaw + (id === 0 ? PI : 0)
@@ -592,7 +607,7 @@ function follow(dt) {
   if (settings.shake)
     camera.position.add(new V(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(shake))
   if (
-    (site >= 36 || site === 19 || site === 20) &&
+    ((site >= 36 && !sites[site][0].includes('桥')) || site === 19 || site === 20) &&
     !inIsland &&
     Math.hypot(p.x - sites[site][1], p.z - sites[site][2]) < 9
   ) {
@@ -620,6 +635,29 @@ function detonate(at) {
 }
 let previous = performance.now(),
   frames = 0
+// Follow the real movement constraints without advancing the render loop.
+// This is compiled out of the public build along with campusQA.
+if (import.meta.env.DEV)
+  window.walkTrace = (points) => {
+    const start = p.clone()
+    try {
+      for (let i = 1; i < points.length; i++) {
+        const [x, z] = points[i - 1],
+          [X, Z] = points[i],
+          n = Math.ceil(Math.hypot(X - x, Z - z) / 0.12)
+        if (i === 1) p.set(x, floor(x, z), z)
+        for (let j = 1; j <= n; j++) {
+          walk('x', (X - x) / n)
+          walk('z', (Z - z) / n)
+          p.y = floor(p.x, p.z)
+          if (Math.hypot(p.x - x - ((X - x) * j) / n, p.z - z - ((Z - z) * j) / n) > 0.05) return [p.x, p.z]
+        }
+      }
+      return null
+    } finally {
+      p.copy(start)
+    }
+  }
 // Local QA can inspect motion and physics without shipping any remote telemetry.
 if (import.meta.env.DEV)
   window.campusQA = () => ({

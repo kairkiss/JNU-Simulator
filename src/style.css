@@ -664,7 +664,7 @@ body.touch .ammo {
   .place {
     position: absolute;
     top: 87px;
-    width: 160px;
+    width: min(75vw, 310px);
     left: 1px;
   }
   .place small {

@@ -1,3 +1,4 @@
+import { crossings, spanAt } from '../src/crossings.js'
 import assert from 'node:assert/strict'
 import {
   findSite,
@@ -13,6 +14,7 @@ import {
   sites,
   floor,
   wet,
+  onDeck,
   waterAt,
   roads,
   eastRoads,
@@ -33,7 +35,41 @@ for (let z = 87; z < 174; z += 0.1) {
   }
 }
 assert.equal(arch(130.5), 6.7)
-assert.equal(sandboxID, 112)
+assert.equal(sandboxID, 136)
+assert.equal(crossings.length, 25)
+for (const { name, parts, h, points } of crossings) {
+  assert.equal(sites[findSite(name)][0], name)
+  let overWater = false
+  for (const { x, z, d, dx, dz, start } of parts) {
+    assert(d > 0 && Number.isFinite(d))
+    const n = Math.ceil(d / 0.2)
+    for (let i = 0; i <= n; i++) {
+      const u = (d * i) / n,
+        a = x + dx * u,
+        b = z + dz * u
+      assert(!wet(a, b) && inside(bounds, a, b), name + ' 无法通行')
+      assert(Math.abs(floor(a, b) - h(start + u)) < 0.001, name + ' 桥面与落脚高度不一致')
+      if (waterAt(a, b)) overWater = true
+    }
+  }
+  assert(overWater, name + ' 未跨水')
+  for (const [a, b] of [points[0], points.at(-1)])
+    assert(Math.abs(floor(a, b) - 0.09) < 0.01, name + ' 桥头高度异常')
+}
+for (const [, ...points] of [...roads, ...eastRoads]) {
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1],
+      [X, Z] = points[i],
+      n = Math.ceil(Math.hypot(X - x, Z - z))
+    for (let j = 0; j <= n; j++) {
+      const a = x + ((X - x) * j) / n,
+        b = z + ((Z - z) * j) / n
+      assert(!waterAt(a, b) || spanAt(a, b) || onDeck(a, b), '道路无桥跨水 ' + [a, b])
+    }
+  }
+}
+assert.equal(sites[findSite('院名石')][5], 58)
+assert.equal(sites[findSite('医学院')][5], 84)
 for (const [text, id] of [
   ['45', 45],
   ['理学院', 45],
@@ -124,4 +160,4 @@ for (let x = 79; x > axis.entrance; x -= 0.05) {
 }
 assert.equal(rises, 12)
 assert(Math.abs(floor(axis.entrance, 0) - 1.77) < 1e-5)
-console.log('通过校园落点、楼栋占地、曲水桥、东门中轴与图书馆入口台阶检查')
+console.log('通过校园落点、楼栋占地、曲水桥及另外 25 处桥面、跨水道路、东门中轴与图书馆入口台阶检查')
