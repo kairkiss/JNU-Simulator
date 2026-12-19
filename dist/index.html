@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#16796f" />
+    <title>江南大学：开放世界</title>
+    <meta
+      name="description"
+      content="带奶蛙从东门走到公益图书馆，在蠡湖校园自由漫游、挥手合影，也可以前往积木海岛。非官方 3D 校园游戏。"
+    />
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index--HZpYrFz.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-63TSXIfo.css">
+  </head>
+  <body>
+    <main id="game"></main>
+    <div id="hud">
+      <section id="locator">
+        <button id="radar" title="校园地图 M" aria-label="打开地图">
+          <canvas width="320" height="320"></canvas><i>N</i><kbd>M</kbd>
+        </button>
+        <div class="place">
+          <small><span class="day">☀</span> <span id="region">无锡 · 蠡湖校区</span></small
+          ><strong id="near">江南大学东门</strong>
+        </div>
+      </section>
+      <nav>
+        <button class="pill" id="switch"></button>
+        <button id="reset" title="重置场景 R" aria-label="重置场景"></button>
+        <button id="photo" title="拍照模式 P" aria-label="拍照模式"></button>
+        <button id="help" title="操作说明 H" aria-label="操作说明">?</button>
+        <button id="cog" title="游戏设置" aria-label="游戏设置"></button>
+      </nav>
+      <aside id="player">
+        <button id="avatar" title="奶蛙挥手 G" aria-label="奶蛙挥手">
+          <svg viewBox="0 0 80 80">
+            <defs>
+              <linearGradient id="butter" x2="0" y2="1">
+                <stop stop-color="#ffef61" />
+                <stop offset="1" stop-color="#f8ac23" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#butter)"
+              stroke="#995925"
+              stroke-width="2"
+              d="M5 63 C6 46 16 44 19 24 C22 -2 58 -2 61 24 C64 44 74 46 75 63 Q40 93 5 63"
+            />
+            <ellipse cx="40" cy="63" rx="19" ry="13" fill="#ffedac" />
+            <g fill="#8abe61" stroke="#5a8741" stroke-width="2">
+              <circle cx="26" cy="24" r="7" />
+              <circle cx="54" cy="24" r="7" />
+            </g>
+            <g fill="#111807">
+              <circle cx="27" cy="25" r="4.6" />
+              <circle cx="53" cy="25" r="4.6" />
+            </g>
+            <path
+              stroke="#583412"
+              stroke-width="2"
+              stroke-linecap="round"
+              d="M32 36 Q40 38 48 36"
+              fill="none"
+            />
+          </svg>
+        </button>
+        <div class="stats">
+          <div><b>奶蛙</b><span id="status">自由探索</span></div>
+          <div class="bar"><span></span></div>
+        </div>
+      </aside>
+      <footer><kbd>WASD</kbd> 移动 <kbd>Shift</kbd> 奔跑 <kbd>空格</kbd> 跳跃 <kbd>拖动</kbd> 环视</footer>
+      <div id="weapons">
+        <div class="ammo"><b id="weapon">烟花火箭</b><span>∞</span></div>
+        <button id="fire" aria-label="发射火箭" title="发射 F">
+          <svg viewBox="0 0 64 64">
+            <path fill="#f45532" d="M16 26 8 24 0 33 13 38M38 48 40 56 31 64 26 51" />
+            <path fill="#fffbee" d="M11 39Q28 1 59 5Q63 33 25 53Z" />
+            <path fill="#f45532" d="M38 8Q49 3 59 5Q61 14 56 26Z" />
+            <circle cx="36" cy="28" r="8" fill="#48c6c4" />
+            <path fill="#ffaf32" d="M10 45Q4 47 2 62Q17 60 19 54Z" /></svg
+          ><kbd>F</kbd>
+        </button>
+      </div>
+      <div id="reticle"><i></i></div>
+      <div id="joystick"><i></i></div>
+      <button id="jump" aria-label="跳跃"></button>
+    </div>
+    <div id="toast"></div>
+    <div id="cameraBar">
+      <select id="views" aria-label="拍照机位"></select
+      ><button id="pose">挥手</button><button id="save">保存照片</button><button id="back">退出拍照</button>
+    </div>
+    <div id="overlay" hidden>
+      <article>
+        <header>
+          <h1></h1>
+          <button id="close" aria-label="关闭">×</button>
+        </header>
+        <section id="map">
+          <div id="atlas"><canvas width="1200" height="1050"></canvas></div>
+          <div id="spots"></div>
+        </section>
+        <section id="options">
+          <h2>画面质量</h2>
+          <div class="choices"><button>流畅</button><button>均衡</button><button>高清</button></div>
+          <p id="detail"></p>
+          <label
+            >校园光照<select id="sunlight">
+              <option value="0">晴朗午后</option>
+              <option value="1">湖畔晚霞</option>
+            </select></label
+          >
+          <label>镜头灵敏度<input id="sensitivity" type="range" min="30" max="210" /></label>
+          <label>游戏音效<input id="sound" type="checkbox" /></label>
+          <label>爆炸震动<input id="shake" type="checkbox" /></label>
+          <label>触屏摇杆<input id="touch" type="checkbox" /></label>
+          <button class="primary" id="restore">恢复当前场景</button>
+        </section>
+        <section id="guide">
+          <h2>带奶蛙去逛江南</h2>
+          <p>
+            点小地图可以传送。站定后按 G
+            或点头像挥手。校园内发射的是烟花火箭，想拆积木塔就去独立的虚构海岛。
+          </p>
+          <div id="keys"></div>
+          <p>点相机或按 P，可选奶蛙合影、馆前花径等机位。合影时横向拖动可环视，按 G 或点挥手摆姿势。</p>
+          <p>触屏时，左侧摇杆推到底奔跑，右侧拖动环视，轻点火箭或上箭头发射、跳跃。</p>
+        </section>
+        <small>江南大学：开放世界　·　非官方校园漫游</small>
+      </article>
+    </div>
+    <div id="loading">
+      <div>江南大学<span>开放世界</span></div>
+      <p>正在绘制蠡湖春色 …</p>
+    </div>
+  </body>
+</html>

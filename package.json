@@ -1,0 +1,23 @@
+{
+  "name": "jndx",
+  "version": "1.0.0",
+  "description": "江南大学：开放世界 · 蠡湖校区非官方 3D 漫游",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./ && node scripts/standalone.mjs",
+    "preview": "vite preview",
+    "test": "node scripts/check-layout.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/cli": "^0.1.27",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}
