@@ -78,7 +78,21 @@ export function cartography(travel) {
   c.fillStyle = '#f2dfb8'
   c.fillRect(-184, 153.5, 31, 9)
   c.fillRect(-54, -21, 37, 42)
-  for (let [x, z, w, d, , name] of [...buildings, ...footprints]) {
+  for (let [x, z, w, d, , name, , id] of [...buildings, ...footprints]) {
+    if (id === 95) {
+      c.fillStyle = '#45bde0'
+      c.fillRect(x - w / 2, z - d / 2, w, d)
+      for (let j = -4; j <= 4; j++)
+        poly(
+          [
+            [x + j * 2.6, z - d / 2],
+            [x + j * 2.6, z + d / 2],
+          ],
+          '#d7fcfc',
+          0.62,
+        )
+      continue
+    }
     c.fillStyle = name ? '#91aba0' : '#8bb0a0'
     c.fillRect(x - w / 2, z - d / 2 + 2, w, d)
     c.fillStyle = name ? '#ffddad' : '#fff1ce'
@@ -173,7 +187,7 @@ export function cartography(travel) {
     }
     const tags = [
       i < 20 || i === 21 || i === 22 || id === 58 || id === 84 || i === sandboxID,
-      !!id && /院|系$|中心$|馆$|楼$|工程|科学/.test(name),
+      /院|系$|中心$|馆$|楼$|工程|科学|体育部/.test(name),
       z < -325,
       z > 190,
       /苑$|园$|食堂|超市|球场|公寓|宾馆|医院/.test(name) || i === 7 || i === 21 || exits.includes(i),
@@ -209,7 +223,7 @@ export function cartography(travel) {
       if (spaced && sites[i][5]) placed.push([u, v])
     }
     list.scrollTop = 0
-    const info = matchID === 45 ? '原理学院 · 光电、数学与数据科学' : residenceRange(matchID)
+    const info = matchID === 45 ? '原理学院 · 北侧光电、南侧数科' : residenceRange(matchID)
     document.querySelector('#matches').textContent = !count
       ? '未找到地点，试试简称'
       : count === 1 && info

@@ -60,8 +60,7 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
     if (!door) {
       block(8.94, 3.32, step * 1.28, 6.65, 1.13, steel)
       for (let j = 0; j < 7; j++) {
-        const col =
-          i % 8 === 0 ? white : ['#217b9e', '#e4ad47', '#369ab7', '#f8d473'][Math.floor(i / 8) % 4]
+        const col = i % 8 === 0 ? white : Math.abs(i - 64) < 5 ? '#cc4d41' : i % 4 ? '#5b96ad' : '#33849e'
         block(0.34 + j * 1.3, 0.65 + j * 0.86, step * 1.17, 0.49, 1.91, col)
         block(0.34 + j * 1.3, 0.37 + j * 0.86, step * 1.18, 0.56, 1.92, pale)
       }
@@ -126,23 +125,6 @@ export function grounds(b, solid, plinth, tree, flowers, leaves) {
   }
   for (let j = -4; j < 5; j++)
     box(268 + j * 7.9, 0.127, -549, 7.9, 0.012, 112, j % 2 ? '#6ab961' : '#72bf65')
-  const X = -233,
-    Z = -66
-  // Hexagonal pavilion with upturned corners on the lake island.
-  const hex = new T.CylinderGeometry(1, 1, 1, 6)
-  add(hex, pale, X, 0.31, Z, 5.46, 0.54, 5.46)
-  for (let i = 0; i < 6; i++) {
-    const a = (i * PI) / 3,
-      x = X + 3.39 * sin(a),
-      z = Z + 3.39 * cos(a)
-    box(x, 2.43, z, 0.41, 4.62, 0.41, '#87442f', a)
-    pole(new V(x, 3.8, z), new V(X + 5.86 * sin(a), 4.96, Z + 5.86 * cos(a)), 0.146, steel)
-    solid(x, z, 0.47, 0.47, 4.8)
-  }
-  for (let i = 0; i < 7; i++)
-    add(hex, i % 2 ? steel : '#374e5c', X, 4.68 + i * 0.36, Z, 5.87 - i * 0.74, 0.4, 5.87 - i * 0.74)
-  blob(X, 7.4, Z, 0.28, 0.62, 0.28, '#da9e44')
-  card(X + 3.55, 3.77, Z, 2.72, 0.77, sign('爱 晚 亭', 540, 160, '#ffedae', '#4c3025', 'KaiTi'), PI / 2)
   // Arcaded shelter next to the Xie residence.
   for (let j = 0; j <= 18; j++) {
     const a = (j - 9) * 0.135,

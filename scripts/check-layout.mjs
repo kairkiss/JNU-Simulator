@@ -35,7 +35,7 @@ for (let z = 87; z < 174; z += 0.1) {
   }
 }
 assert.equal(arch(130.5), 6.7)
-assert.equal(sandboxID, 136)
+assert.equal(sandboxID, 146)
 assert.equal(crossings.length, 25)
 for (const { name, parts, h, points } of crossings) {
   assert.equal(sites[findSite(name)][0], name)
@@ -70,11 +70,17 @@ for (const [, ...points] of [...roads, ...eastRoads]) {
 }
 assert.equal(sites[findSite('院名石')][5], 58)
 assert.equal(sites[findSite('医学院')][5], 84)
+assert(sites[findSite('光电学院')][2] < -310)
+assert(sites[findSite('信计学院')][2] > -234)
+assert.equal(sites[findSite('光电学院')][0], '光电信息与物理科学学院')
+assert.equal(sites[findSite('信计学院')][0], '数学与数据科学学院')
+assert.equal(sites[findSite('爱晚亭')][0], '爱晓亭')
+assert.equal(sites[findSite('物联网学院')][5], 83)
+assert(sites[findSite('游泳池')][2] < sites[findSite('体育训练馆')][2])
 for (const [text, id] of [
   ['45', 45],
   ['理学院', 45],
-  ['光电学院', 45],
-  ['信计学院', 45],
+
   ['01', 1],
   ['１号楼', 51],
   ['73号楼', 5],

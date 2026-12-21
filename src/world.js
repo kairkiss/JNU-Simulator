@@ -1,3 +1,5 @@
+import { campusDetails } from './campusDetails.js'
+import { heritage } from './heritage.js'
 import { west } from './west.js'
 import { riverwalk } from './riverwalk.js'
 import { curated } from './crossings.js'
@@ -202,6 +204,22 @@ export function campus(group) {
         )
     }
     for (let i = 0; i < 3; i++) card(x, h * 1.06, z, r * 2, r * 1.6, leaves[kind], i * 1.047, 0.1, 0, true)
+    // Sloped upper clusters fill the crown when the camera looks down.
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * PI) / 3 + x * 0.1
+      card(
+        x + 0.47 * r * sin(a),
+        h * 1.17,
+        z + 0.47 * r * cos(a),
+        1.85 * r,
+        1.98 * r,
+        leaves[kind],
+        a,
+        -1.14,
+        0,
+        true,
+      )
+    }
     shade(x, z, r * 2.25, r * 2.21, 0.1)
     solid(x, z, s * 0.4, s * 0.4, h * 0.67)
   }
@@ -525,6 +543,8 @@ export function campus(group) {
   grounds(b, solid, plinth, plantTree, flowers, leaves)
   west(group, b, solid, plinth, plantTree, flowers)
   riverwalk(b, solid, plantTree, flowers)
+  campusDetails(b, solid, plinth, flowers)
+  heritage(b, solid, plinth, flowers, plantTree)
   const sedge = banks(b, solid, flowers, leaves)
   // Leave the central sight lines free, frame paths with flowering trees.
   for (const [x, z, k] of [

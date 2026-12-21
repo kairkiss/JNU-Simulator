@@ -43,18 +43,6 @@ export function facilities(b, solid, plinth, flowers, tree) {
   }
   card(x, 6.66, z + 50.66, 13, 2.5, sign('体 育 馆', 755, 170, '#fff3b8'))
   for (let s of [-1, 1]) for (let j = 0; j < 5; j++) tree(x + s * (22 + 7 * j), -348, j % 3, 1.14)
-  // Stadium roof sweeps around the west stand.
-  for (let i = -18; i <= 18; i++) {
-    const a = (Math.sign(i) * Math.max(0, Math.abs(i) * 3.1 - 39)) / 65,
-      r = 65,
-      X = 268 - r * cos(a),
-      Z = -549 + Math.max(-39, Math.min(39, i * 3.1)) + r * sin(a)
-    box(X, 10 + 0.89 * cos(a * 4), Z, 22, 0.49, 3.6, white, a * 0.72, 0, 0.109)
-    if (i % 3 === 0) {
-      pole(new V(X - 7, 0, Z), new V(X - 6, 11, Z), 0.21, metal)
-      pole(new V(X - 6, 8, Z), new V(X + 8, 11, Z), 0.15, metal)
-    }
-  }
   const surface = new T.MeshLambertMaterial({
     map: canvas(256, 512, (c) => {
       c.fillStyle = '#408d80'
@@ -93,7 +81,39 @@ export function facilities(b, solid, plinth, flowers, tree) {
       }
     }),
   })
-  for (const [X, Z, w, d, n, m] of courts) {
+  const hardwood = new T.MeshLambertMaterial({
+    map: canvas(384, 672, (c) => {
+      c.fillStyle = '#308b85'
+      c.fillRect(0, 0, 384, 672)
+      c.strokeStyle = '#fff9da'
+      c.lineWidth = 2.5
+      c.strokeRect(12, 12, 360, 648)
+      c.beginPath()
+      c.arc(192, 336, 41, 0, 2 * PI)
+      c.moveTo(12, 336)
+      c.lineTo(372, 336)
+      c.stroke()
+      for (let i = 0; i < 2; i++) {
+        c.fillStyle = '#d78057'
+        c.fillRect(136, 12, 112, 138)
+        c.strokeRect(136, 12, 112, 138)
+        c.beginPath()
+        c.arc(192, 150, 42, 0, 2 * PI)
+        c.stroke()
+        c.beginPath()
+        c.moveTo(34, 12)
+        c.arc(192, 57, 158, PI, 0, true)
+        c.lineTo(350, 12)
+        c.stroke()
+        c.translate(384, 672)
+        c.rotate(PI)
+      }
+    }),
+  })
+  const hoop = new T.TorusGeometry(0.23, 0.024, 5, 24)
+  const net = new T.CylinderGeometry(0.223, 0.153, 0.38, 12, 1, true)
+  const weave = new T.MeshBasicMaterial({ color: 0xfff7df, wireframe: true })
+  for (const [X, Z, w, d, n, m, sport] of courts) {
     if (n === 1 && m === 1) {
       card(X, 0.083, Z, w, d, pitch, 0, -PI / 2)
       for (let side of [-1, 1]) {
@@ -107,12 +127,31 @@ export function facilities(b, solid, plinth, flowers, tree) {
       for (let j = 0; j < m; j++) {
         const u = X + ((i + 0.5) / n - 0.5) * w,
           v = Z + ((j + 0.5) / m - 0.5) * d
+        if (sport === 'basketball') {
+          const length = (d / m) * 0.92
+          card(u, 0.095, v, 15.4, length, hardwood, 0, -PI / 2)
+          for (let k of [-1, 1]) {
+            const z = v + k * length * 0.44
+            box(u, 1.55, z + k * 1.5, 0.16, 3.1, 0.16, deep)
+            box(u, 3.1, z + k * 0.77, 0.13, 0.16, 1.56, metal)
+            box(u, 3.48, z, 1.8, 1.06, 0.084, white)
+            for (let s of [-1, 1]) {
+              box(u + 0.31 * s, 3.32, z - k * 0.05, 0.04, 0.47, 0.037, '#d64e34')
+              box(u, 3.32 + s * 0.23, z - k * 0.05, 0.65, 0.04, 0.037, '#d64e34')
+            }
+            add(hoop, '#df4d27', u, 3.05, z - k * 0.306, 1, 1, 1, 0, PI / 2)
+            add(net, weave, u, 2.86, z - k * 0.306, 1, 1, 1)
+            solid(u, z + k * 1.5, 0.16, 0.16, 3.18)
+          }
+          continue
+        }
         card(u, 0.088, v, (w / n) * 0.89, (d / m) * 0.89, surface, 0, -PI / 2)
         for (let s of [-1, 1]) box(u + (w / n) * 0.441 * s, 0.59, v, 0.087, 1.17, 0.09, metal)
         box(u, 1.09, v, (w / n) * 0.88, 0.067, 0.087, white)
       }
   }
   for (let [X, Z, a, title] of gates) {
+    if (Math.abs(sin(a)) < 0.5) continue
     const c = cos(a),
       s = sin(a)
     const beam = (u, y, v, w, h, d, m) => box(X + c * u + s * v, y, Z - s * u + c * v, w, h, d, m, a)
@@ -126,8 +165,7 @@ export function facilities(b, solid, plinth, flowers, tree) {
       solid(X + k * 16.4 * c, Z - k * 16.4 * s, c * c * 7 + 5, 5 + s * s * 7, 6.6)
       for (let j = 0; j < 5; j++) beam(k * (6.33 + j * 0.84), 0.46, 2, 0.18, 0.92, 0.18, metal)
     }
-    const sideGate = Math.abs(s) > 0.5
-    const trim = title === '南大门' ? '#784733' : sideGate ? '#4c6b75' : deep
+    const trim = '#4c6b75'
     beam(0, 6.7, 0, 31, 1.74, 5.6, trim)
     for (const k of [-1, 1]) {
       for (let j = -3; j <= 3; j++) beam(k * 18 + 1.12 * j, 2.64, -2.84, 0.95, 2.19, 0.17, '#8dadb9')
@@ -145,12 +183,7 @@ export function facilities(b, solid, plinth, flowers, tree) {
           blob(X + c * U + s * v, 0.58, Z - s * U + c * v, 1.15, 0.43, 0.94, '#598743')
         }
       }
-      if (sideGate) beam(k * 11.12, 7.98, 0, 8.6, 0.49, 6.14, trim)
-      else {
-        for (let j = 0; j < 9; j++) beam(k * (6.34 + j * 1.09), 8.41, 0, 0.17, 0.61, 5.72, metal)
-        beam(k * 10.7, 8.88, 0, 9.73, 0.39, 5.89, cream)
-        beam(k * 10.7, 9.16, 0, 10.16, 0.19, 6.47, trim)
-      }
+      beam(k * 11.12, 7.98, 0, 8.6, 0.49, 6.14, trim)
     }
     beam(0, 7.72, 0, 32, 0.42, 6.29, white)
     for (const k of [-1, 1])
@@ -160,9 +193,7 @@ export function facilities(b, solid, plinth, flowers, tree) {
         Z + c * k * 2.831,
         11.3,
         1.59,
-        title === '北大门' && k < 0
-          ? sign('江 南 第 一 学 府', 1024, 144, '#ffda7d', '#22476e', 'KaiTi,serif')
-          : sign('江 南 大 学   ' + title, 1024, 144, '#ffedb6'),
+        sign('江 南 大 学   ' + title, 1024, 144, '#ffedb6'),
         a + (k > 0 ? 0 : PI),
       )
   }

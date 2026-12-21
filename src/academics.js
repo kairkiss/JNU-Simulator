@@ -154,6 +154,18 @@ export function academics(b, solid, plinth, tree, flowers, leaves) {
     const size = id === 1 ? 20.3 : 21.7
     for (let k of [-1, 1]) {
       const X = x + (k * size) / 2
+      if (id === 1) {
+        const u = X + k * 3.42
+        box(u, 12.34, z, 4.32, 24.68, 5.64, stone)
+        solid(u, z, 4.32, 5.64, 24.68)
+        for (let i = 0; i < 6; i++) {
+          const y = 2.11 + i * 4
+          card(u, y, z + 2.85, 3.51, 3.73, windows[2])
+          box(u, y, z + 2.98, 0.22, 5.04, 0.21, pale, 0, 0, k * (i % 2 ? -0.706 : 0.706))
+          box(u, y + 1.88, z + 2.97, 4.18, 0.25, 0.56, pale)
+        }
+        box(u, 24.94, z, 4.77, 0.64, 6.22, stone)
+      }
       box(X, 13, z, 2.34, 26, 4.4, pale)
       box(X, 13, z + s * 2.24, 0.99, 24, 0.16, stone)
       box(X, 0.64, z, 2.53, 1.28, 4.84, slate)

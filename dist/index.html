@@ -13,8 +13,8 @@
       content="带奶蛙从东门走到公益图书馆，在蠡湖校园自由漫游、挥手合影，也可以前往积木海岛。非官方 3D 校园游戏。"
     />
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-9JeFGX1I.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cmc6cXPx.css">
+    <script type="module" crossorigin src="./assets/index-1OiCu1ox.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BafJlHU2.css">
   </head>
   <body>
     <main id="game"></main>
@@ -91,6 +91,14 @@
       <button id="jump" aria-label="跳跃"></button>
     </div>
     <div id="toast"></div>
+    <div id="aerial" hidden>
+      <output></output>
+      <div>
+        <button id="orbit" aria-pressed="false">平移中</button
+        ><button id="closer" aria-label="拉近">＋</button><button id="higher" aria-label="拉远">−</button
+        ><button id="recenter">归位</button>
+      </div>
+    </div>
     <div id="cameraBar">
       <select id="views" aria-label="拍照机位"></select
       ><button id="pose">挥手</button><button id="save">保存照片</button><button id="back">退出拍照</button>
@@ -139,7 +147,10 @@
             或点头像挥手。校园内发射的是烟花火箭，想拆积木塔就去独立的虚构海岛。
           </p>
           <div id="keys"></div>
-          <p>点相机或按 P，可选奶蛙合影、馆前花径等机位。合影时横向拖动可环视，按 G 或点挥手摆姿势。</p>
+          <p>
+            点相机或按 P，可选奶蛙合影、馆前花径等机位。合影时横向拖动可环视，按 G
+            或点挥手摆姿势。自由航拍可拖动或用 WASD 平移，右键拖动旋转，滚轮缩放。手机可点“平移中”切换旋转。
+          </p>
           <p>触屏时，左侧摇杆推到底奔跑，右侧拖动环视，轻点火箭或上箭头发射、跳跃。</p>
         </section>
         <small>江南大学：开放世界　·　非官方校园漫游</small>

@@ -1,4 +1,5 @@
 import './style.css'
+import { aerial } from './aerial.js'
 import * as T from 'three'
 import { V, PI, cos, sin, clamp, sky, rand } from './art.js'
 import { findSite, bridgeX, bounds, inside, sites, sandboxID, floor, wet } from './layout.js'
@@ -148,8 +149,25 @@ views.push(
   ['湿地折桥', [-470, 12, -67], [-507, 1, -101], 39],
   ['北岸学院群', [-88, 154, -11], [-216, 0, -201], 48],
 )
+views.push(
+  ['北门牌坊', [15, 4.18, -1042], [26, 7.9, -1005], 32],
+  ['南门石柱', [31.8, 3.16, 841], [26, 6.34, 793], 36],
+  ['爱晓亭', [-214, 2.6, -66], [-233, 4.6, -66], 36],
+  ['计算机学院南翼', [-212, 3.1, -120], [-205, 9.16, -158], 41],
+  ['钱伟长楼南门', [125, 2.84, -191], [133, 6.92, -234], 34],
+  ['东区体育场馆', [523, 154, -331], [368, 0, -469], 44],
+  ['游泳池', [415, 5.6, -437], [401, 1, -472], 49],
+  ['体育训练馆', [396, 3.52, -302], [375, 8, -354], 35],
+  ['文法楼与商学院', [449, 115, 401], [329, 0, 296], 45],
+  ['北区教学组团', [-57, 165, -280], [-226, 0, -424], 48],
+  ['体育中心西看台', [296, 4, -506], [199, 7, -550], 33],
+  ['食品学院东侧', [-241, 3, 293], [-287, 10, 279], 42],
+)
 const portrait = views.length
 views.push(['奶蛙合影'])
+const survey = views.length,
+  drone = aerial()
+views.push(['自由航拍'])
 let viewIndex = 0,
   beforePose = 0
 function chooseView(index) {
@@ -161,6 +179,7 @@ function chooseView(index) {
     v.set(0, 0, 0)
   }
   viewIndex = index
+  drone.set(index === survey, p, yaw)
   hero.root.visible = hero.shadow.visible = index === 0 || index === portrait
   $('#pose').hidden = !!index && index !== portrait
   $('#views').value = String(index)
@@ -171,7 +190,8 @@ $('#views').onchange = (e) => chooseView(Number(e.target.value))
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.fov = camera.aspect < 0.85 ? 68 : 54
-  if (viewIndex === portrait)
+  if (viewIndex === survey) camera.fov = camera.aspect < 0.85 ? 68 : 51
+  else if (viewIndex === portrait)
     camera.fov = camera.aspect < 0.75 ? Math.max(59, (Math.atan(0.26 / camera.aspect) * 360) / PI) : 47
   else if (viewIndex)
     camera.fov = Math.min(91, views[viewIndex][3] * Math.max(1, Math.sqrt(1.42 / camera.aspect)))
@@ -179,7 +199,8 @@ function resize() {
     camera.fov = Math.min(88, (Math.atan(0.57 / camera.aspect) * 360) / PI)
   // Give the depth buffer enough precision for raised track lines and the
   // waterline in the high-altitude cameras.
-  const aerial = viewIndex && viewIndex !== portrait && views[viewIndex][1][1] > 80
+  const aerial =
+    viewIndex === survey || (viewIndex && viewIndex !== portrait && views[viewIndex][1][1] > 80)
   camera.near = aerial ? 24 : 0.264
   camera.far = aerial ? 1200 : 820
   const reach = aerial ? 318 : 68
@@ -335,12 +356,15 @@ function travel(id, initial = false) {
     19: -0.144,
     20: -0.114,
     21: -0.211,
-    22: -0.04,
-    11: -0.039,
+    22: -0.177,
+    11: -0.162,
     9: 0.05,
     10: 0.026,
     74: -0.206,
     67: -0.16,
+    29: -0.123,
+    38: 0.07,
+    39: -0.18,
     12: -0.07,
     13: -0.21,
     14: -0.07,
@@ -429,6 +453,7 @@ function fire() {
   hero.root.rotation.y = yaw
   hero.fire()
   snd('fire')
+  follow(0)
   const forward = camera.getWorldDirection(new V()),
     start = camera.position
   const end = collision(start, forward, 105) || start.clone().addScaledVector(forward, 100)
@@ -453,7 +478,7 @@ $('#fire').onlostpointercapture = () => (shooting = false)
 window.addEventListener('keydown', (e) => {
   if (e.target.id === 'lookup' && e.code !== 'Escape') return
   if (e.code === 'Space') e.preventDefault()
-  if (!menu && !viewIndex) keys.add(e.code)
+  if (!menu && (!viewIndex || viewIndex === survey)) keys.add(e.code)
   if (e.repeat) return
   if (e.code === 'Escape') {
     if (photo) togglePhoto()
@@ -475,7 +500,7 @@ window.addEventListener('keyup', (e) => keys.delete(e.code))
 window.addEventListener('blur', clearInputs)
 screen.oncontextmenu = (e) => e.preventDefault()
 screen.onpointerdown = (e) => {
-  if (menu || drag || (viewIndex && viewIndex !== portrait)) return
+  if (menu || drag || (viewIndex && viewIndex !== portrait && viewIndex !== survey)) return
   screen.setPointerCapture(e.pointerId)
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, len: 0 }
 }
@@ -486,6 +511,7 @@ screen.onpointermove = (e) => {
   drag.len += Math.abs(dx) + Math.abs(dy)
   drag.x = e.clientX
   drag.y = e.clientY
+  if (viewIndex === survey) return drone.drag(dx, dy, e.buttons, camera.fov)
   yaw -= dx * 0.000045 * settings.sensitivity
   if (viewIndex === portrait) return
   pitch = clamp(pitch + dy * 0.000038 * settings.sensitivity, -0.94, 1.07)
@@ -497,7 +523,10 @@ screen.onpointerup = (e) => {
   }
 }
 screen.onpointercancel = () => (drag = null)
-screen.onwheel = (e) => !viewIndex && (dist = clamp(dist + e.deltaY * 0.005, 4.4, 13))
+screen.onwheel = (e) =>
+  viewIndex === survey
+    ? drone.scroll(e.deltaY)
+    : !viewIndex && (dist = clamp(dist + e.deltaY * 0.005, 4.4, 13))
 const joy = $('#joystick')
 function joystick(e) {
   if (joyID !== e.pointerId) return
@@ -715,6 +744,11 @@ function frame(now) {
       camera.lookAt(center.addScaledVector(side, -distance * 0.255))
       sun.target.position.copy(p)
       sun.position.copy(p).add(sunOffset)
+      drawSky(camera, time, settings.dusk)
+    } else if (viewIndex === survey) {
+      const focus = drone.frame(dt, keys, camera)
+      sun.target.position.copy(focus)
+      sun.position.copy(focus).addScaledVector(sunOffset, 4.8)
       drawSky(camera, time, settings.dusk)
     } else if (viewIndex) {
       let [, location, look] = views[viewIndex]

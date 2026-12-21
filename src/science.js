@@ -194,7 +194,7 @@ export function science(b, solid, plinth, tree, flowers, leaves) {
   for (const [x, Z] of [
     [136, -257],
     [148, -218],
-    [128, -218],
+    [119, -217],
     [100, -217],
     [189, -303],
   ]) {
@@ -226,7 +226,7 @@ export function science(b, solid, plinth, tree, flowers, leaves) {
       }
     }
   for (let i = 0; i < 4; i++) tree(38 + i * 11, -313, 0, 1.39)
-  for (let i = 0; i < 8; i++) tree(105 + i * 7.9, -226, i % 3, 1.19)
+  for (const i of [0, 1, 2, 5, 6, 7]) tree(105 + i * 7.9, -226, i % 3, 1.19)
   // Granite courses, shade trees and lights around the paved inner court.
   plinth(144, -268, 54, 38, 0, 0.076)
   for (let i = 0; i <= 10; i++) {

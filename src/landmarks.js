@@ -187,7 +187,7 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
   )
   // Generic buildings use alternating bays, sills and recessed entrance portals
   for (let [x, z, w, d, n, name, kind, id] of buildings) {
-    if (kind === 5 || id === 90 || id === 84 || id === 58) continue
+    if (kind === 5 || kind === 7 || id === 90 || id === 84 || id === 58) continue
     let h = n * 3.13,
       wall = kind === 1 ? '#ffedd2' : pick(['#fffaec', '#efe6d7', '#f9e7cc']),
       base = kind === 2 ? '#be8861' : kind === 3 ? '#bc5940' : kind === 4 ? '#668591' : '#c8b299'
@@ -308,7 +308,7 @@ export function landmarks(group, b, solid, flowers, tree, tile, plinth) {
           }
         }
       }
-      if (name && w >= 10) {
+      if (name && w >= 10 && ![8, 21, 24, 78].includes(id) && !([9, 10, 12].includes(id) && side === 1)) {
         box(x, 3.2, Z, 6.75, 6.38, 0.72, deep)
         box(x, h - 0.26, Z, 9.5, 0.58, 2.4, white)
         box(x, h * 0.5, Z, 5.81, h - 1.1, 0.59, blue)

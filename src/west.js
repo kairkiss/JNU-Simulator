@@ -147,6 +147,7 @@ export function west(group, b, solid, plinth, tree, flowers) {
     E.beam(5 + k * 3.54, 2.02, 1.38, 0.145, 3.88, 0.154, white)
     E.beam(5.46 + k * 3.54, 1.56, 1.42, 0.066, 1.05, 0.08, cream)
   }
+  E.label(27.4, 7.52, 3.03, 5.68, 1.22, '江南大学', dark)
   E.beam(27.4, 4.38, 1.33, 6.97, 8.69, 3.31, white)
   E.beam(-13.5, 4.1, 0.86, 26, 8.2, 1.83, tile)
   solid(-487.31, 68.5, 5.39, 26, 8.2)
@@ -194,7 +195,7 @@ export function west(group, b, solid, plinth, tree, flowers) {
     box(x, 4.1, z, 0.21, 0.5, 0.21, '#fff2ce')
     box(x, 4.39, z, 0.33, 0.12, 0.33, dark)
   }
-  // Colonnade // Colonnade between the southwest annex, auditorium and main volume.
+  // Colonnade between the southwest annex, auditorium and main volume.
   box(-550, 8.66, 100, 85.1, 0.47, 13.4, white)
   box(-550, 8.97, 100, 85, 0.12, 12.21, '#985f47')
   for (let j = 0; j < 22; j++) box(-590 + 3.81 * j, 9.24, 100, 0.33, 0.45, 13.44, cream)
@@ -401,7 +402,7 @@ export function west(group, b, solid, plinth, tree, flowers) {
     [-163, -96],
     [-147, -86],
     [-155, -105],
-    [-144, -115],
+    [-152, -115],
     [-98, -142],
     [-98, -163],
     [-183, -149],
